@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import api from "../services/api";
+import api, { getErrorMessage } from "../services/api";
 import { FiZap, FiCheckCircle, FiBarChart2, FiActivity } from "react-icons/fi";
 import { getHabitIcon } from "../utils/habitIcons";
 
@@ -7,15 +7,18 @@ function Progress() {
   const [habits, setHabits] = useState([]);
   const [range, setRange] = useState(7);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   /* Fetch habits */
   const getHabits = async () => {
     try {
       setLoading(true);
+      setError("");
       const response = await api.get("/habits");
       setHabits(response.data);
-    } catch (error) {
-      console.error("Error loading progress:", error);
+    } catch (err) {
+      console.error("Error loading progress:", err);
+      setError(getErrorMessage(err, "Failed to load progress analytics."));
     } finally {
       setLoading(false);
     }
@@ -105,6 +108,12 @@ function Progress() {
           </p>
         </div>
       </section>
+
+      {error && (
+        <div className="form-error-msg" style={{ marginBottom: "1rem" }}>
+          {error}
+        </div>
+      )}
 
       {/* 3 Metric Cards */}
       <section className="stats-grid three-col">

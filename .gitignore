@@ -13,3 +13,6 @@ frontend/.env.local
 !.env.example
 !backend/.env.example
 !frontend/.env.example
+
+.agents
+.agent

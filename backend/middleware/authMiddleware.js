@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const { getJwtSecret } = require("../config/jwt");
 
 const protect = (req, res, next) => {
   try {
@@ -18,12 +19,12 @@ const protect = (req, res, next) => {
       });
     }
 
-    const jwtSecret = process.env.JWT_SECRET || "habit_tracker_secure_jwt_secret_key_2026";
-
-    const decoded = jwt.verify(
-      token,
-      jwtSecret
-    );
+    const decoded = jwt.verify(token, getJwtSecret());
+    if (!decoded || !decoded.userId) {
+      return res.status(401).json({
+        message: "Invalid or expired token"
+      });
+    }
 
     req.userId = decoded.userId;
 

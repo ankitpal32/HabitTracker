@@ -7,13 +7,14 @@ import {
   FiUser,
   FiSettings,
   FiLogOut,
-  FiBell,
   FiMenu,
   FiX,
   FiChevronDown,
 } from "react-icons/fi";
 import { FaTrophy } from "react-icons/fa";
 import logo from "../images/logo.png";
+
+const getAvatarKey = (u) => (u?.id ? `profileImage_${u.id}` : "profileImage");
 
 function Layout({ children }) {
   const navigate = useNavigate();
@@ -30,17 +31,19 @@ function Layout({ children }) {
   });
 
   const [avatar, setAvatar] = useState(
-    () => localStorage.getItem("profileImage") || "",
+    () => localStorage.getItem(getAvatarKey(user)) || "",
   );
 
   useEffect(() => {
     const handleUserUpdate = () => {
+      let nextUser = null;
       try {
-        setUser(JSON.parse(localStorage.getItem("user")) || null);
+        nextUser = JSON.parse(localStorage.getItem("user")) || null;
       } catch {
-        setUser(null);
+        // Ignore malformed user JSON in localStorage
       }
-      setAvatar(localStorage.getItem("profileImage") || "");
+      setUser(nextUser);
+      setAvatar(nextUser ? localStorage.getItem(getAvatarKey(nextUser)) || "" : "");
     };
 
     window.addEventListener("userUpdated", handleUserUpdate);
@@ -56,6 +59,7 @@ function Layout({ children }) {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    window.dispatchEvent(new Event("userUpdated"));
     navigate("/login");
   };
 

@@ -151,6 +151,7 @@ function Register() {
               onChange={(e) => {
                 setEmail(e.target.value);
                 setError("");
+                setSuccess("");
               }}
               disabled={loading}
               autoComplete="email"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import api from "../services/api";
+import api, { getErrorMessage } from "../services/api";
 import {
   FiPlusCircle,
   FiCheckSquare,
@@ -15,15 +15,18 @@ import { FaTrophy } from "react-icons/fa";
 function Achievements() {
   const [habits, setHabits] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   /* Get habits */
   const getHabits = async () => {
     try {
       setLoading(true);
+      setError("");
       const response = await api.get("/habits");
       setHabits(response.data);
-    } catch (error) {
-      console.error("Error loading achievements:", error);
+    } catch (err) {
+      console.error("Error loading achievements:", err);
+      setError(getErrorMessage(err, "Failed to load achievements."));
     } finally {
       setLoading(false);
     }
@@ -128,6 +131,12 @@ function Achievements() {
           </p>
         </div>
       </section>
+
+      {error && (
+        <div className="form-error-msg" style={{ marginBottom: "1rem" }}>
+          {error}
+        </div>
+      )}
 
       {/* Progress */}
       <div className="achievements-banner-card">

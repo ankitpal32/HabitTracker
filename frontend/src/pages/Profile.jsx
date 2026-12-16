@@ -37,24 +37,36 @@ function Profile() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const [avatar, setAvatar] = useState(() => localStorage.getItem("profileImage") || "");
+  const getAvatarKey = (u) => (u?.id ? `profileImage_${u.id}` : "profileImage");
+  const [avatar, setAvatar] = useState(() => localStorage.getItem(getAvatarKey(currentUser)) || "");
   const [loading, setLoading] = useState(false);
   const [editError, setEditError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [passwordSuccess, setPasswordSuccess] = useState("");
 
-  /* habits for statistics */
-  const getHabits = async () => {
-    try {
-      const response = await api.get("/habits");
-      setHabits(response.data);
-    } catch (error) {
-      console.error("Error loading profile habits:", error);
-    }
-  };
-
+  /* Fetch fresh user profile and habits */
   useEffect(() => {
-    getHabits();
+    const fetchProfileData = async () => {
+      try {
+        const [meRes, habitsRes] = await Promise.all([
+          api.get("/auth/me"),
+          api.get("/habits")
+        ]);
+        if (meRes.data?.user) {
+          setCurrentUser(meRes.data.user);
+          setName(meRes.data.user.name || "");
+          setEmail(meRes.data.user.email || "");
+          localStorage.setItem("user", JSON.stringify(meRes.data.user));
+          setAvatar(localStorage.getItem(getAvatarKey(meRes.data.user)) || "");
+          window.dispatchEvent(new Event("userUpdated"));
+        }
+        setHabits(habitsRes.data);
+      } catch (error) {
+        console.error("Error loading profile data:", error);
+      }
+    };
+
+    fetchProfileData();
   }, []);
 
   const totalCompleted = habits.reduce((acc, h) => acc + (h.completedDates?.length || 0), 0);
@@ -77,7 +89,7 @@ function Profile() {
 
     const reader = new FileReader();
     reader.onloadend = () => {
-      localStorage.setItem("profileImage", reader.result);
+      localStorage.setItem(getAvatarKey(currentUser), reader.result);
       setAvatar(reader.result);
       window.dispatchEvent(new Event("userUpdated"));
     };

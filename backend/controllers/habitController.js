@@ -92,18 +92,27 @@ const getHabitById = async (req, res) => {
 // Create habit
 const createHabit = async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== "object") {
+      return res.status(400).json({
+        message: "Request body is missing or invalid"
+      });
+    }
+
     const { name, frequency, streak, completedToday } = req.body;
 
-    if (!name || !name.trim()) {
+    if (!name || typeof name !== "string" || !name.trim()) {
       return res.status(400).json({
         message: "Habit name is required"
       });
     }
 
+    const parsedFrequency =
+      typeof frequency === "string" && frequency.trim() ? frequency.trim() : "Daily";
+
     const habit = await Habit.create({
       name: name.trim(),
-      frequency: frequency ? frequency.trim() : "Daily",
-      streak: typeof streak === "number" ? streak : 0,
+      frequency: parsedFrequency,
+      streak: typeof streak === "number" && streak >= 0 ? streak : 0,
       completedToday: Boolean(completedToday),
       userId: req.userId
     });
@@ -126,16 +135,27 @@ const updateHabit = async (req, res) => {
       });
     }
 
+    if (!req.body || typeof req.body !== "object") {
+      return res.status(400).json({
+        message: "Request body is missing or invalid"
+      });
+    }
+
     const { name, frequency, streak, completedToday, lastCompletedDate, completedDates } = req.body;
     const updateData = {};
 
     if (name !== undefined) {
-      if (!name || !name.trim()) {
+      if (typeof name !== "string" || !name.trim()) {
         return res.status(400).json({ message: "Habit name cannot be empty" });
       }
       updateData.name = name.trim();
     }
-    if (frequency !== undefined) updateData.frequency = frequency.trim();
+    if (frequency !== undefined) {
+      if (typeof frequency !== "string" || !frequency.trim()) {
+        return res.status(400).json({ message: "Frequency must be a valid string" });
+      }
+      updateData.frequency = frequency.trim();
+    }
     if (streak !== undefined) updateData.streak = Number(streak) || 0;
     if (completedToday !== undefined) updateData.completedToday = Boolean(completedToday);
     if (lastCompletedDate !== undefined) updateData.lastCompletedDate = lastCompletedDate;

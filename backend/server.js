@@ -2,22 +2,30 @@ const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const mongoose = require("mongoose");
+const path = require("path");
 
 const connectDB = require("./config/db");
 const habitRoutes = require("./routes/habitRoutes");
 const authRoutes = require("./routes/authRoutes");
 
-dotenv.config();
+dotenv.config({ path: path.resolve(__dirname, ".env") });
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 const app = express();
 
 // Allowed CORS origins
+const isProd = process.env.NODE_ENV === "production";
+const vercelOrigin = process.env.VERCEL_URL
+  ? `https://${process.env.VERCEL_URL.replace(/^https?:\/\//, "")}`
+  : null;
+
 const allowedOrigins = [
   process.env.CLIENT_URL,
   process.env.FRONTEND_URL,
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "http://localhost:3000"
+  vercelOrigin,
+  ...(!isProd
+    ? ["http://localhost:5173", "http://localhost:5174", "http://localhost:3000"]
+    : [])
 ].filter(Boolean);
 
 app.use(
@@ -26,16 +34,11 @@ app.use(
       // Allow requests with no origin (e.g. mobile apps, curl, Postman, same-origin)
       if (!origin) return callback(null, true);
 
-      if (
-        allowedOrigins.length === 0 ||
-        allowedOrigins.includes(origin) ||
-        origin.endsWith(".vercel.app") ||
-        process.env.NODE_ENV !== "production"
-      ) {
+      if (allowedOrigins.includes(origin) || !isProd) {
         return callback(null, true);
       }
 
-      return callback(null, true);
+      return callback(new Error("Not allowed by CORS"));
     },
     credentials: true
   })
@@ -59,14 +62,25 @@ const ensureDbConnected = async (req, res, next) => {
 };
 
 // Health check endpoint
-const handleHealthCheck = (req, res) => {
+const handleHealthCheck = async (req, res) => {
+  let dbError = null;
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      await connectDB();
+    }
+  } catch (err) {
+    const rawMsg = err?.message || "Database connection failed";
+    dbError = rawMsg.replace(/mongodb(\+srv)?:\/\/[^\s]+/gi, "[REDACTED_URI]");
+  }
+
   const isConnected = mongoose.connection.readyState === 1;
   res.status(isConnected ? 200 : 503).json({
     status: isConnected ? "ok" : "degraded",
     backend: "running",
     database: isConnected ? "connected" : "disconnected",
     jwtConfigured: Boolean(process.env.JWT_SECRET),
-    dbConfigured: Boolean(process.env.MONGODB_URI || process.env.MONGO_URI)
+    dbConfigured: Boolean(process.env.MONGODB_URI || process.env.MONGO_URI),
+    ...(dbError ? { dbError } : {})
   });
 };
 

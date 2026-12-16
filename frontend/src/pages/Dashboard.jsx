@@ -27,6 +27,7 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [pageError, setPageError] = useState("");
 
   const [user] = useState(() => {
     try {
@@ -55,10 +56,12 @@ function Dashboard() {
   const getHabits = async () => {
     try {
       setLoading(true);
+      setPageError("");
       const response = await api.get("/habits");
       setHabits(response.data);
     } catch (error) {
       console.error("Error loading habits:", error);
+      setPageError(getErrorMessage(error, "Failed to load habits. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -111,12 +114,14 @@ function Dashboard() {
   /* Complete habit */
   const completeHabit = async (id) => {
     try {
+      setPageError("");
       const response = await api.put(`/habits/${id}/complete`);
       setHabits((prev) =>
         prev.map((h) => (h._id === id ? response.data : h))
       );
     } catch (error) {
       console.error("Error completing habit:", error);
+      setPageError(getErrorMessage(error, "Failed to mark habit complete."));
     }
   };
 
@@ -129,10 +134,12 @@ function Dashboard() {
     }
 
     try {
+      setPageError("");
       await api.delete(`/habits/${id}`);
       setHabits((prev) => prev.filter((h) => h._id !== id));
     } catch (error) {
       console.error("Error deleting habit:", error);
+      setPageError(getErrorMessage(error, "Failed to delete habit."));
     }
   };
 
@@ -342,6 +349,12 @@ function Dashboard() {
             </select>
           </div>
         </div>
+
+        {pageError && (
+          <div className="form-error-msg" style={{ marginBottom: "1rem" }}>
+            {pageError}
+          </div>
+        )}
 
         {loading ? (
           <div className="empty-state-card">

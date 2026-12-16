@@ -52,7 +52,7 @@ function Login() {
               email: DEMO_EMAIL,
               password: DEMO_PASSWORD
             });
-          } catch (regErr) {
+          } catch {
             throw err;
           }
         } else {

@@ -1,19 +1,40 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { getJwtSecret } = require("../config/jwt");
 
 /* Register user */
 const registerUser = async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== "object") {
+      return res.status(400).json({
+        message: "Request body is missing or invalid"
+      });
+    }
+
     const { name, email, password } = req.body;
 
-    if (!name || !email || !password) {
+    if (
+      !name ||
+      !email ||
+      !password ||
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string"
+    ) {
       return res.status(400).json({
         message: "Please fill all fields"
       });
     }
 
+    const trimmedName = name.trim();
     const normalizedEmail = email.trim().toLowerCase();
+
+    if (!trimmedName || !normalizedEmail) {
+      return res.status(400).json({
+        message: "Please fill all fields"
+      });
+    }
 
     if (password.length < 6) {
       return res.status(400).json({
@@ -24,7 +45,7 @@ const registerUser = async (req, res) => {
     const existingUser = await User.findOne({ email: normalizedEmail });
 
     if (existingUser) {
-      return res.status(400).json({
+      return res.status(409).json({
         message: "Email already registered"
       });
     }
@@ -32,7 +53,7 @@ const registerUser = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      name: name.trim(),
+      name: trimmedName,
       email: normalizedEmail,
       password: hashedPassword
     });
@@ -47,6 +68,23 @@ const registerUser = async (req, res) => {
     });
   } catch (error) {
     console.error("Registration error:", error.message || error);
+    if (error.code === 11000) {
+      const dupField = Object.keys(error.keyPattern || error.keyValue || {})[0];
+      if (dupField === "email") {
+        return res.status(409).json({
+          message: "Email already registered"
+        });
+      }
+      return res.status(409).json({
+        message: "An account with these details already exists"
+      });
+    }
+    if (error.name === "ValidationError") {
+      const firstMsg = Object.values(error.errors || {})[0]?.message;
+      return res.status(400).json({
+        message: firstMsg || "Invalid registration details"
+      });
+    }
     res.status(500).json({
       message: "Registration failed. Please try again."
     });
@@ -121,13 +159,11 @@ const loginUser = async (req, res) => {
       });
     }
 
-    const jwtSecret = process.env.JWT_SECRET || "habit_tracker_secure_jwt_secret_key_2026";
-
     const token = jwt.sign(
       {
         userId: user._id.toString()
       },
-      jwtSecret,
+      getJwtSecret(),
       {
         expiresIn: "7d"
       }
@@ -169,8 +205,9 @@ const getMe = async (req, res) => {
       }
     });
   } catch (error) {
+    console.error("GetMe error:", error.message || error);
     res.status(500).json({
-      message: error.message || "Failed to fetch user profile"
+      message: "Failed to fetch user profile"
     });
   }
 };
@@ -178,15 +215,28 @@ const getMe = async (req, res) => {
 /* Update profile */
 const updateProfile = async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== "object") {
+      return res.status(400).json({
+        message: "Request body is missing or invalid"
+      });
+    }
+
     const { name, email } = req.body;
 
-    if (!name || !email) {
+    if (!name || !email || typeof name !== "string" || typeof email !== "string") {
       return res.status(400).json({
         message: "Name and email are required"
       });
     }
 
+    const trimmedName = name.trim();
     const normalizedEmail = email.trim().toLowerCase();
+
+    if (!trimmedName || !normalizedEmail) {
+      return res.status(400).json({
+        message: "Name and email are required"
+      });
+    }
 
     const existingUser = await User.findOne({
       email: normalizedEmail,
@@ -202,7 +252,7 @@ const updateProfile = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.userId,
       {
-        name: name.trim(),
+        name: trimmedName,
         email: normalizedEmail
       },
       {
@@ -226,8 +276,15 @@ const updateProfile = async (req, res) => {
       }
     });
   } catch (error) {
+    console.error("UpdateProfile error:", error.message || error);
+    if (error.name === "ValidationError") {
+      const firstMsg = Object.values(error.errors || {})[0]?.message;
+      return res.status(400).json({
+        message: firstMsg || "Invalid profile details"
+      });
+    }
     res.status(500).json({
-      message: error.message || "Failed to update profile"
+      message: "Failed to update profile"
     });
   }
 };
@@ -235,9 +292,20 @@ const updateProfile = async (req, res) => {
 /* Change password */
 const changePassword = async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== "object") {
+      return res.status(400).json({
+        message: "Request body is missing or invalid"
+      });
+    }
+
     const { currentPassword, newPassword } = req.body;
 
-    if (!currentPassword || !newPassword) {
+    if (
+      !currentPassword ||
+      !newPassword ||
+      typeof currentPassword !== "string" ||
+      typeof newPassword !== "string"
+    ) {
       return res.status(400).json({
         message: "All password fields are required"
       });
@@ -272,8 +340,9 @@ const changePassword = async (req, res) => {
       message: "Password changed successfully"
     });
   } catch (error) {
+    console.error("ChangePassword error:", error.message || error);
     res.status(500).json({
-      message: error.message || "Failed to change password"
+      message: "Failed to change password"
     });
   }
 };

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import api from "../services/api";
+import api, { getErrorMessage } from "../services/api";
 import {
   FiCheckSquare,
   FiActivity,
@@ -14,15 +14,18 @@ function History() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   /* Get habit history */
   const getHabits = async () => {
     try {
       setLoading(true);
+      setError("");
       const response = await api.get("/habits");
       setHabits(response.data);
-    } catch (error) {
-      console.error("Error loading history:", error);
+    } catch (err) {
+      console.error("Error loading history:", err);
+      setError(getErrorMessage(err, "Failed to load completion history."));
     } finally {
       setLoading(false);
     }
@@ -106,6 +109,12 @@ function History() {
           </p>
         </div>
       </section>
+
+      {error && (
+        <div className="form-error-msg" style={{ marginBottom: "1rem" }}>
+          {error}
+        </div>
+      )}
 
       {/* Statistics Cards */}
       <section className="stats-grid three-col">

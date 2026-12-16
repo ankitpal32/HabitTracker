@@ -21,14 +21,27 @@ const connectDB = async () => {
 
   if (!cached.promise) {
     const opts = {
-      dbName: "HabitTracker",
+      dbName: process.env.MONGODB_DB_NAME || "HabitTracker",
       serverSelectionTimeoutMS: 10000,
       maxPoolSize: 10,
       bufferCommands: false
     };
 
-    cached.promise = mongoose.connect(uri, opts).then((mongooseInstance) => {
-      console.log("MongoDB Atlas connected successfully");
+    cached.promise = mongoose.connect(uri, opts).then(async (mongooseInstance) => {
+      const conn = mongooseInstance.connection;
+      let collectionNames = [];
+      try {
+        const cols = await conn.db.listCollections().toArray();
+        collectionNames = cols.map((c) => c.name);
+      } catch {
+        // Ignore if user lacks listCollections permission
+      }
+      console.log("MongoDB Atlas connected successfully", {
+        host: conn.host,
+        database: conn.name,
+        collections: collectionNames,
+        readyState: conn.readyState
+      });
       return mongooseInstance;
     });
   }
