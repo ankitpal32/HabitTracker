@@ -2,32 +2,39 @@ import { useEffect, useState } from "react";
 import api, { getErrorMessage } from "../services/api";
 import {
   FiPlus,
-  FiCheck,
-  FiEdit2,
-  FiTrash2,
   FiZap,
-  FiActivity,
-  FiCheckCircle,
   FiCalendar,
   FiLayers,
-  FiSearch
+  FiSearch,
+  FiTrendingUp
 } from "react-icons/fi";
-import { getHabitIcon } from "../utils/habitIcons";
+import {
+  Button,
+  StatCard,
+  PageHeader,
+  EmptyState,
+  LoadingState,
+  ConfirmationDialog,
+  Toast
+} from "../components/ui";
+import HabitCard from "../components/HabitCard";
+import HabitFormModal from "../components/HabitFormModal";
+import ProgressChart from "../components/ProgressChart";
 
 function Dashboard() {
   const [habits, setHabits] = useState([]);
-  const [name, setName] = useState("");
-  const [frequency, setFrequency] = useState(
-    () => localStorage.getItem("defaultFrequency") || "Daily"
-  );
   const [editingHabit, setEditingHabit] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [completingId, setCompletingId] = useState(null);
   const [formError, setFormError] = useState("");
   const [pageError, setPageError] = useState("");
+  const [toast, setToast] = useState(null);
 
   const [user] = useState(() => {
     try {
@@ -37,6 +44,11 @@ function Dashboard() {
     }
   });
 
+  const showToast = (message, type = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 2600);
+  };
+
   const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour < 12) return "Good morning";
@@ -44,15 +56,13 @@ function Dashboard() {
     return "Good evening";
   };
 
-  const getFormattedDate = () => {
-    return new Date().toLocaleDateString("en-US", {
+  const getFormattedDate = () =>
+    new Date().toLocaleDateString("en-US", {
       weekday: "long",
       month: "short",
       day: "numeric"
     });
-  };
 
-  /* Get habits from API */
   const getHabits = async () => {
     try {
       setLoading(true);
@@ -71,36 +81,21 @@ function Dashboard() {
     getHabits();
   }, []);
 
-  /* Save or update */
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  const handleSaveHabit = async ({ name, frequency }) => {
     setFormError("");
-
-    if (!name.trim()) {
-      setFormError("Habit name is required");
-      return;
-    }
-
     try {
       setSubmitting(true);
       if (editingHabit) {
-        const response = await api.put(`/habits/${editingHabit._id}`, {
-          name: name.trim(),
-          frequency
-        });
+        const response = await api.put(`/habits/${editingHabit._id}`, { name, frequency });
         setHabits((prev) =>
           prev.map((h) => (h._id === editingHabit._id ? response.data : h))
         );
+        showToast("Habit updated");
       } else {
-        const response = await api.post("/habits", {
-          name: name.trim(),
-          frequency
-        });
+        const response = await api.post("/habits", { name, frequency });
         setHabits((prev) => [response.data, ...prev]);
+        showToast("Habit created");
       }
-
-      setName("");
-      setFrequency(localStorage.getItem("defaultFrequency") || "Daily");
       setEditingHabit(null);
       setShowModal(false);
     } catch (error) {
@@ -111,217 +106,195 @@ function Dashboard() {
     }
   };
 
-  /* Complete habit */
   const completeHabit = async (id) => {
     try {
       setPageError("");
+      setCompletingId(id);
       const response = await api.put(`/habits/${id}/complete`);
-      setHabits((prev) =>
-        prev.map((h) => (h._id === id ? response.data : h))
-      );
+      setHabits((prev) => prev.map((h) => (h._id === id ? response.data : h)));
+      showToast("Habit marked complete!");
     } catch (error) {
       console.error("Error completing habit:", error);
       setPageError(getErrorMessage(error, "Failed to mark habit complete."));
+    } finally {
+      setCompletingId(null);
     }
   };
 
-  /* Delete habit */
-  const deleteHabit = async (id) => {
-    const confirmDelete = localStorage.getItem("confirmDelete") !== "false";
-    if (confirmDelete) {
-      const shouldDelete = window.confirm("Are you sure you want to delete this habit?");
-      if (!shouldDelete) return;
-    }
-
+  const performDelete = async (id) => {
     try {
+      setDeleting(true);
       setPageError("");
       await api.delete(`/habits/${id}`);
       setHabits((prev) => prev.filter((h) => h._id !== id));
+      setDeleteTarget(null);
+      showToast("Habit deleted");
     } catch (error) {
       console.error("Error deleting habit:", error);
       setPageError(getErrorMessage(error, "Failed to delete habit."));
+    } finally {
+      setDeleting(false);
     }
   };
 
-  /* Open edit modal */
-  const startEditing = (habit) => {
-    setEditingHabit(habit);
-    setName(habit.name);
-    setFrequency(habit.frequency || "Daily");
-    setFormError("");
-    setShowModal(true);
+  const requestDeleteHabit = (habit) => {
+    const confirmDelete = localStorage.getItem("confirmDelete") !== "false";
+    if (confirmDelete) {
+      setDeleteTarget(habit);
+    } else {
+      performDelete(habit._id);
+    }
   };
 
-  /* Open create modal */
-  const openCreateModal = () => {
-    setEditingHabit(null);
-    setName("");
-    setFrequency(localStorage.getItem("defaultFrequency") || "Daily");
-    setFormError("");
-    setShowModal(true);
-  };
-
-  /* Calculate statistics */
   const totalHabits = habits.length;
   const completedToday = habits.filter((h) => h.completedToday).length;
   const todayProgress = totalHabits === 0 ? 0 : Math.round((completedToday / totalHabits) * 100);
   const bestStreak = totalHabits === 0 ? 0 : Math.max(...habits.map((h) => Number(h.streak) || 0));
 
-  /* Calculate weekly consistency (last 7 days) */
-  const getWeeklyDays = () => {
-    const days = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split("T")[0];
-      const dayLabel = d.toLocaleDateString("en-US", { weekday: "short" });
-      const count = habits.filter((h) => h.completedDates?.includes(dateStr)).length;
-      days.push({
-        date: dateStr,
-        label: dayLabel,
-        isToday: i === 0,
-        count
-      });
-    }
-    return days;
-  };
+  const weeklyDays = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toISOString().split("T")[0];
+    const label = d.toLocaleDateString("en-US", { weekday: "short" });
+    const count = habits.filter((h) => h.completedDates?.includes(dateStr)).length;
+    weeklyDays.push({
+      date: dateStr,
+      label,
+      isToday: i === 0,
+      completed: count,
+      count
+    });
+  }
 
-  const weeklyDays = getWeeklyDays();
+  const weeklyCompletions = weeklyDays.reduce((acc, d) => acc + d.count, 0);
+  const weeklyRate =
+    totalHabits === 0
+      ? 0
+      : Math.min(100, Math.round((weeklyCompletions / (totalHabits * 7)) * 100));
 
-  /* Filter habits */
   const filteredHabits = habits.filter((habit) => {
     const matchesSearch = habit.name.toLowerCase().includes(search.toLowerCase());
     let matchesFilter = true;
     if (filter === "Completed") matchesFilter = habit.completedToday;
     else if (filter === "Pending") matchesFilter = !habit.completedToday;
     else if (filter === "Daily" || filter === "Weekly") matchesFilter = habit.frequency === filter;
-
     return matchesSearch && matchesFilter;
   });
 
   return (
     <div className="dashboard-view">
-      {/* Compact Heading Row */}
-      <section className="dashboard-header-row">
-        <div className="header-meta">
-          <span className="page-pretitle">OVERVIEW</span>
-          <h1 className="page-title">
-            {getGreeting()}, {user?.name?.split(" ")[0] || "User"}
-          </h1>
-          <p className="page-subtitle">
-            {getFormattedDate()} &bull; Keep your routine moving forward today.
-          </p>
-        </div>
+      <PageHeader
+        pretitle="OVERVIEW"
+        title={`${getGreeting()}, ${user?.name?.split(" ")[0] || "User"}`}
+        subtitle={`${getFormattedDate()} • Keep your routine moving forward today.`}
+        action={
+          <Button
+            variant="primary"
+            onClick={() => {
+              setEditingHabit(null);
+              setFormError("");
+              setShowModal(true);
+            }}
+          >
+            <FiPlus /> Add Habit
+          </Button>
+        }
+      />
 
-        <button
-          type="button"
-          className="btn-primary add-habit-btn"
-          onClick={openCreateModal}
-        >
-          <FiPlus />
-          <span>Add Habit</span>
-        </button>
+      {pageError && (
+        <div className="form-error-msg" role="alert">
+          {pageError}
+        </div>
+      )}
+
+      {/* 4 KPI Stat Cards */}
+      <section className="stats-grid" aria-label="Dashboard statistics">
+        <StatCard
+          title="Active Habits"
+          value={totalHabits}
+          description="Tracked routines"
+          icon={<FiLayers />}
+          tone="violet"
+        />
+        <StatCard
+          title="Completed Today"
+          value={`${completedToday}/${totalHabits}`}
+          description={`${todayProgress}% of daily goal`}
+          ringProgress={todayProgress}
+        />
+        <StatCard
+          title="Best Streak"
+          value={`${bestStreak}d`}
+          description="Longest active streak"
+          icon={<FiZap />}
+          tone="orange"
+        />
+        <StatCard
+          title="Weekly Rate"
+          value={`${weeklyRate}%`}
+          description={`${weeklyCompletions} check-ins (7d)`}
+          icon={<FiTrendingUp />}
+          tone="green"
+        />
       </section>
 
-      {/* Statistics Grid (4 cards) */}
-      <section className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-card-title">Total Habits</span>
-            <span className="stat-card-icon violet"><FiLayers /></span>
-          </div>
-          <strong className="stat-card-value">{totalHabits}</strong>
-          <span className="stat-card-desc">Active routines</span>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-card-title">Completed Today</span>
-            <span className="stat-card-icon green"><FiCheckCircle /></span>
-          </div>
-          <strong className="stat-card-value">{completedToday}</strong>
-          <span className="stat-card-desc">of {totalHabits} finished</span>
-        </div>
-
-        <div className="stat-card progress-stat-card">
-          <div className="stat-card-content">
-            <div className="stat-card-header">
-              <span className="stat-card-title">Today's Progress</span>
+      {/* Progress Chart + Weekly Consistency Strip */}
+      <div className="dashboard-split-grid">
+        <section className="dashboard-section">
+          <div className="section-header-compact">
+            <div>
+              <span className="section-pretitle">PROGRESS</span>
+              <h3 className="section-title">7-Day Completion Activity</h3>
             </div>
-            <strong className="stat-card-value">{todayProgress}%</strong>
-            <span className="stat-card-desc">Daily goal reached</span>
+            <span className="section-badge">{weeklyCompletions} total</span>
           </div>
-          <div className="stat-progress-ring">
-            <svg width="48" height="48" viewBox="0 0 48 48">
-              <circle
-                cx="24"
-                cy="24"
-                r="18"
-                className="ring-track"
-              />
-              <circle
-                cx="24"
-                cy="24"
-                r="18"
-                className="ring-fill"
-                strokeDasharray={2 * Math.PI * 18}
-                strokeDashoffset={
-                  2 * Math.PI * 18 - (todayProgress / 100) * (2 * Math.PI * 18)
-                }
-              />
-            </svg>
-          </div>
-        </div>
+          {totalHabits === 0 ? (
+            <EmptyState
+              icon={<FiTrendingUp />}
+              title="No activity yet"
+              description="Add a habit to start visualizing your 7-day trend."
+            />
+          ) : (
+            <ProgressChart data={weeklyDays} maxValue={totalHabits} height={185} />
+          )}
+        </section>
 
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-card-title">Best Streak</span>
-            <span className="stat-card-icon orange"><FiZap /></span>
+        <section className="dashboard-section">
+          <div className="section-header-compact">
+            <div>
+              <span className="section-pretitle">CALENDAR PREVIEW</span>
+              <h3 className="section-title">Weekly Consistency</h3>
+            </div>
+            <span className="section-badge">{completedToday} today</span>
           </div>
-          <strong className="stat-card-value">{bestStreak}</strong>
-          <span className="stat-card-desc">Days consistent</span>
-        </div>
-      </section>
 
-      {/* Weekly Consistency Calendar */}
-      <section className="dashboard-section consistency-section">
-        <div className="section-header-compact">
-          <div className="section-title-wrap">
-            <span className="section-pretitle">ACTIVITY</span>
-            <h3 className="section-title">Weekly Consistency</h3>
-          </div>
-          <span className="section-badge">{completedToday} completed today</span>
-        </div>
-
-        <div className="consistency-grid">
-          {weeklyDays.map((day) => (
-            <div
-              key={day.date}
-              className={`consistency-day-card ${day.isToday ? "is-today" : ""} ${
-                day.count > 0 ? "has-activity" : "no-activity"
-              }`}
-              title={`${day.count} habit${day.count === 1 ? "" : "s"} on ${day.date}`}
-            >
-              <span className="day-name">{day.label}</span>
-              <div className="day-indicator">
-                {day.count > 0 ? (
-                  <span className="day-count">{day.count}</span>
-                ) : (
-                  <span className="day-empty-dot">&bull;</span>
-                )}
+          <div className="consistency-grid">
+            {weeklyDays.map((day) => (
+              <div
+                key={day.date}
+                className={`consistency-day-card ${day.isToday ? "is-today" : ""} ${
+                  day.count > 0 ? "has-activity" : "no-activity"
+                }`}
+                title={`${day.count} habit${day.count === 1 ? "" : "s"} on ${day.date}`}
+              >
+                <span className="day-name">{day.label}</span>
+                <div className="day-indicator">
+                  {day.count > 0 ? day.count : "•"}
+                </div>
+                <span className="day-date-sub">{day.date.slice(8)}</span>
               </div>
-              <span className="day-date-sub">{day.date.slice(8)}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      </div>
 
-      {/* Today's Habits List */}
-      <section className="dashboard-section habits-section">
+      {/* Today's Habits */}
+      <section className="dashboard-section">
         <div className="habits-toolbar">
-          <div className="habits-heading-area">
+          <div>
             <span className="section-pretitle">YOUR ROUTINE</span>
-            <h2 className="section-title">Today's Habits</h2>
+            <h2 className="section-title">Today&apos;s Habits</h2>
           </div>
 
           <div className="habits-controls">
@@ -333,6 +306,7 @@ function Dashboard() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="search-field"
+                aria-label="Search habits"
               />
             </div>
 
@@ -340,6 +314,7 @@ function Dashboard() {
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               className="filter-select"
+              aria-label="Filter habits"
             >
               <option value="All">All Habits</option>
               <option value="Daily">Daily</option>
@@ -350,194 +325,71 @@ function Dashboard() {
           </div>
         </div>
 
-        {pageError && (
-          <div className="form-error-msg" style={{ marginBottom: "1rem" }}>
-            {pageError}
-          </div>
-        )}
-
         {loading ? (
-          <div className="empty-state-card">
-            <div className="empty-icon"><FiActivity /></div>
-            <h4>Loading your habits...</h4>
-            <p>Fetching your latest routines.</p>
-          </div>
+          <LoadingState title="Loading your habits..." description="Fetching your latest routines." />
         ) : filteredHabits.length === 0 ? (
-          <div className="empty-state-card">
-            <div className="empty-icon"><FiCalendar /></div>
-            <h4>{habits.length === 0 ? "No habits yet" : "No matching habits"}</h4>
-            <p>
-              {habits.length === 0
+          <EmptyState
+            icon={<FiCalendar />}
+            title={habits.length === 0 ? "No habits yet" : "No matching habits"}
+            description={
+              habits.length === 0
                 ? "Start by adding your first daily or weekly habit."
-                : "Try clearing your search or changing the filter."}
-            </p>
-            {habits.length === 0 && (
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={openCreateModal}
-              >
-                <FiPlus /> Create First Habit
-              </button>
-            )}
-          </div>
+                : "Try clearing your search or changing the filter."
+            }
+            action={
+              habits.length === 0 && (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setEditingHabit(null);
+                    setFormError("");
+                    setShowModal(true);
+                  }}
+                >
+                  <FiPlus /> Create First Habit
+                </Button>
+              )
+            }
+          />
         ) : (
           <div className="habit-cards-grid">
-            {filteredHabits.map((habit) => {
-              const isCompleted = Boolean(habit.completedToday);
-              const streakCount = Number(habit.streak) || 0;
-
-              return (
-                <div
-                  key={habit._id}
-                  className={`habit-card ${isCompleted ? "completed" : "pending"}`}
-                >
-                  <div className="habit-card-top">
-                    <div className="habit-info-cluster">
-                      <div className="habit-icon-wrap">
-                        {getHabitIcon(habit.name)}
-                      </div>
-                      <div className="habit-title-wrap">
-                        <h4 className="habit-name">{habit.name}</h4>
-                        <span className="habit-freq-badge">{habit.frequency}</span>
-                      </div>
-                    </div>
-
-                    <div className="habit-streak-badge" title={`${streakCount} day streak`}>
-                      <FiZap className="streak-icon" />
-                      <span>{streakCount}</span>
-                    </div>
-                  </div>
-
-                  <div className="habit-progress-row">
-                    <div className="progress-status-label">
-                      <span>{isCompleted ? "Completed today" : "Pending completion"}</span>
-                      <strong>{isCompleted ? "100%" : "0%"}</strong>
-                    </div>
-                    <div className="habit-progress-track">
-                      <div
-                        className="habit-progress-fill"
-                        style={{ width: isCompleted ? "100%" : "0%" }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="habit-card-actions">
-                    <div className="habit-secondary-actions">
-                      <button
-                        type="button"
-                        className="btn-icon-action"
-                        onClick={() => startEditing(habit)}
-                        title="Edit habit"
-                        aria-label="Edit habit"
-                      >
-                        <FiEdit2 />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-icon-action danger"
-                        onClick={() => deleteHabit(habit._id)}
-                        title="Delete habit"
-                        aria-label="Delete habit"
-                      >
-                        <FiTrash2 />
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      className={`btn-complete-action ${isCompleted ? "done" : "action"}`}
-                      onClick={() => completeHabit(habit._id)}
-                      disabled={isCompleted}
-                    >
-                      {isCompleted ? (
-                        <>
-                          <FiCheck /> Done
-                        </>
-                      ) : (
-                        <>
-                          <FiCheckCircle /> Mark Complete
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+            {filteredHabits.map((habit) => (
+              <HabitCard
+                key={habit._id}
+                habit={habit}
+                completing={completingId === habit._id}
+                onComplete={completeHabit}
+                onEdit={(h) => {
+                  setEditingHabit(h);
+                  setFormError("");
+                  setShowModal(true);
+                }}
+                onDelete={requestDeleteHabit}
+              />
+            ))}
           </div>
         )}
       </section>
 
-      {/* Add / Edit Habit Modal */}
-      {showModal && (
-        <div
-          className="modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowModal(false);
-          }}
-        >
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>{editingHabit ? "Edit Habit" : "Create New Habit"}</h3>
-              <button
-                type="button"
-                className="modal-close-btn"
-                onClick={() => setShowModal(false)}
-                aria-label="Close modal"
-              >
-                &times;
-              </button>
-            </div>
+      <HabitFormModal
+        isOpen={showModal}
+        editingHabit={editingHabit}
+        submitting={submitting}
+        error={formError}
+        onClose={() => setShowModal(false)}
+        onSubmit={handleSaveHabit}
+      />
 
-            <form onSubmit={handleSubmit} className="modal-form">
-              <div className="form-group">
-                <label>Habit Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Read 20 pages, Morning Run"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  autoFocus
-                />
-              </div>
+      <ConfirmationDialog
+        isOpen={Boolean(deleteTarget)}
+        title="Delete Habit"
+        message={`Are you sure you want to delete "${deleteTarget?.name || ""}"? This cannot be undone.`}
+        loading={deleting}
+        onConfirm={() => performDelete(deleteTarget._id)}
+        onCancel={() => setDeleteTarget(null)}
+      />
 
-              <div className="form-group">
-                <label>Frequency</label>
-                <select
-                  value={frequency}
-                  onChange={(e) => setFrequency(e.target.value)}
-                >
-                  <option value="Daily">Daily</option>
-                  <option value="Weekly">Weekly</option>
-                </select>
-              </div>
-
-              {formError && <div className="form-error-msg">{formError}</div>}
-
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setShowModal(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  disabled={submitting}
-                >
-                  {submitting
-                    ? "Saving..."
-                    : editingHabit
-                    ? "Save Changes"
-                    : "Create Habit"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <Toast toast={toast} />
     </div>
   );
 }

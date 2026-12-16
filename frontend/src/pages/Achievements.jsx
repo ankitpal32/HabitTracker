@@ -6,33 +6,31 @@ import {
   FiZap,
   FiTrendingUp,
   FiAward,
-  FiTarget,
-  FiLock,
-  FiUnlock
+  FiTarget
 } from "react-icons/fi";
 import { FaTrophy } from "react-icons/fa";
+import { PageHeader, LoadingState } from "../components/ui";
+import AchievementCard from "../components/AchievementCard";
 
 function Achievements() {
   const [habits, setHabits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  /* Get habits */
-  const getHabits = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const response = await api.get("/habits");
-      setHabits(response.data);
-    } catch (err) {
-      console.error("Error loading achievements:", err);
-      setError(getErrorMessage(err, "Failed to load achievements."));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const getHabits = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const response = await api.get("/habits");
+        setHabits(response.data);
+      } catch (err) {
+        console.error("Error loading achievements:", err);
+        setError(getErrorMessage(err, "Failed to load achievements."));
+      } finally {
+        setLoading(false);
+      }
+    };
     getHabits();
   }, []);
 
@@ -46,7 +44,6 @@ function Achievements() {
       ? 0
       : Math.max(...habits.map((habit) => Number(habit.streak) || 0));
 
-  /* Achievements */
   const achievements = [
     {
       icon: <FiPlusCircle />,
@@ -92,110 +89,61 @@ function Achievements() {
     }
   ];
 
-  const getProgress = (achievement) => {
-    if (achievement.target === 0) return 0;
-    return Math.min(100, Math.round((achievement.value / achievement.target) * 100));
-  };
-
-  const isUnlocked = (achievement) => achievement.value >= achievement.target;
-  const unlockedCount = achievements.filter(isUnlocked).length;
+  const unlockedCount = achievements.filter((a) => a.value >= a.target).length;
+  const pct = Math.round((unlockedCount / achievements.length) * 100);
 
   if (loading) {
     return (
       <div className="achievements-view">
-        <section className="view-header">
-          <div className="header-meta">
-            <span className="page-pretitle">MILESTONES</span>
-            <h1 className="page-title">Achievements & Badges</h1>
-            <p className="page-subtitle">Loading your milestones...</p>
-          </div>
-        </section>
-        <div className="empty-state-card">
-          <div className="empty-icon"><FaTrophy /></div>
-          <h4>Loading achievements...</h4>
-          <p>Fetching your latest unlocked badges and milestone stats.</p>
-        </div>
+        <PageHeader
+          pretitle="MILESTONES"
+          title="Achievements & Badges"
+          subtitle="Loading your milestones..."
+        />
+        <LoadingState
+          title="Loading achievements..."
+          description="Fetching your latest unlocked badges and milestone stats."
+        />
       </div>
     );
   }
 
   return (
     <div className="achievements-view">
-
-      <section className="view-header">
-        <div className="header-meta">
-          <span className="page-pretitle">MILESTONES</span>
-          <h1 className="page-title">Achievements & Badges</h1>
-          <p className="page-subtitle">
-            Celebrate your habit milestones as your consistency compounds.
-          </p>
-        </div>
-      </section>
+      <PageHeader
+        pretitle="MILESTONES"
+        title="Achievements & Badges"
+        subtitle="Celebrate your habit milestones as your consistency compounds."
+      />
 
       {error && (
-        <div className="form-error-msg" style={{ marginBottom: "1rem" }}>
+        <div className="form-error-msg" role="alert">
           {error}
         </div>
       )}
 
-      {/* Progress */}
       <div className="achievements-banner-card">
-        <div className="banner-icon-wrap">
+        <div className="banner-icon-wrap" aria-hidden="true">
           <FaTrophy />
         </div>
         <div className="banner-text-wrap">
-          <h3>{unlockedCount} of 6 Unlocked</h3>
+          <h3>
+            {unlockedCount} of {achievements.length} Unlocked
+          </h3>
           <p>Keep building streaks and checking in daily to unlock remaining badges.</p>
         </div>
         <div className="banner-progress-wrap">
-          <div className="banner-track">
-            <div
-              className="banner-fill"
-              style={{ width: `${Math.round((unlockedCount / 6) * 100)}%` }}
-            />
+          <div className="banner-track" aria-hidden="true">
+            <div className="banner-fill" style={{ width: `${pct}%` }} />
           </div>
-          <span className="banner-pct">{Math.round((unlockedCount / 6) * 100)}%</span>
+          <span className="banner-pct">{pct}%</span>
         </div>
       </div>
 
-      {/* Achievements Grid */}
       <div className="achievements-grid">
-        {achievements.map((item) => {
-          const unlocked = isUnlocked(item);
-          const progressPct = getProgress(item);
-
-          return (
-            <div
-              key={item.title}
-              className={`achievement-card ${unlocked ? "unlocked" : "locked"}`}
-            >
-              <div className="achievement-top">
-                <div className="achievement-icon-box">{item.icon}</div>
-                <span className={`achievement-badge ${unlocked ? "badge-unlocked" : "badge-locked"}`}>
-                  {unlocked ? <><FiUnlock /> Unlocked</> : <><FiLock /> Locked</>}
-                </span>
-              </div>
-
-              <div className="achievement-body">
-                <h4 className="achievement-title">{item.title}</h4>
-                <p className="achievement-desc">{item.description}</p>
-              </div>
-
-              <div className="achievement-footer">
-                <div className="achievement-progress-label">
-                  <span>Progress</span>
-                  <strong>{Math.min(item.value, item.target)} / {item.target}</strong>
-                </div>
-                <div className="achievement-progress-track">
-                  <div
-                    className="achievement-progress-fill"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-          );
-        })}
+        {achievements.map((item) => (
+          <AchievementCard key={item.title} item={item} />
+        ))}
       </div>
     </div>
   );

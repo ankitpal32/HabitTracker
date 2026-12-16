@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
-import { FiEye, FiEyeOff, FiCheckCircle, FiAlertCircle, FiArrowLeft, FiZap, FiEdit3 } from "react-icons/fi";
+import {
+  FiCheckCircle,
+  FiAlertCircle,
+  FiArrowLeft,
+  FiZap,
+  FiEdit3
+} from "react-icons/fi";
+import { Input, Button } from "../components/ui";
 import logo from "../images/logo.png";
 
 const DEMO_EMAIL = "demo@habittrack.com";
@@ -11,7 +18,6 @@ function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -37,7 +43,6 @@ function Login() {
           password: targetPassword
         });
       } catch (err) {
-        // If demo user doesn't exist in MongoDB yet, auto-register then login seamlessly
         if (
           targetEmail.trim().toLowerCase() === DEMO_EMAIL.toLowerCase() &&
           (err.response?.status === 401 || err.response?.status === 400)
@@ -67,7 +72,7 @@ function Login() {
       setSuccess("Login successful! Redirecting to dashboard...");
       setTimeout(() => {
         navigate("/dashboard");
-      }, 500);
+      }, 450);
     } catch (err) {
       console.error("Login error:", err);
       setError(
@@ -78,20 +83,17 @@ function Login() {
     }
   };
 
-  /* Regular form submit */
   const handleLogin = (event) => {
     event.preventDefault();
     performLogin(email, password);
   };
 
-  /* Recruiter 1-click Demo Login */
   const handleQuickDemoLogin = () => {
     setEmail(DEMO_EMAIL);
     setPassword(DEMO_PASSWORD);
     performLogin(DEMO_EMAIL, DEMO_PASSWORD);
   };
 
-  /* Recruiter Autofill Only */
   const handleAutofill = () => {
     setEmail(DEMO_EMAIL);
     setPassword(DEMO_PASSWORD);
@@ -104,7 +106,7 @@ function Login() {
         <FiArrowLeft /> Back to Home
       </Link>
 
-      <div className="auth-card-box">
+      <div className="auth-card-box page-enter">
         <div className="auth-brand-header">
           <img src={logo} alt="HabitTrack Logo" className="auth-brand-logo" />
           <h1 className="auth-heading">Welcome back</h1>
@@ -114,67 +116,55 @@ function Login() {
         </div>
 
         {error && (
-          <div className="auth-inline-alert error">
+          <div className="auth-inline-alert error" role="alert">
             <FiAlertCircle />
             <span>{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="auth-inline-alert success">
+          <div className="auth-inline-alert success" role="status">
             <FiCheckCircle />
             <span>{success}</span>
           </div>
         )}
 
         <form onSubmit={handleLogin} className="auth-form-body">
-          <div className="form-group">
-            <label>Email Address</label>
-            <input
-              type="email"
-              placeholder="ankit@gmail.com"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setError("");
-              }}
-              disabled={loading}
-              autoComplete="email"
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Password</label>
-            <div className="password-input-wrapper">
-              <input
-                type={showPassword ? "text" : "password"}
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError("");
-                }}
-                disabled={loading}
-                autoComplete="current-password"
-              />
-              <button
-                type="button"
-                className="password-toggle-trigger"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? <FiEyeOff /> : <FiEye />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="btn-primary auth-submit-btn"
+          <Input
+            label="Email Address"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setError("");
+            }}
             disabled={loading}
+            autoComplete="email"
+          />
+
+          <Input
+            label="Password"
+            type="password"
+            placeholder="Enter your password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError("");
+            }}
+            disabled={loading}
+            autoComplete="current-password"
+          />
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={loading}
+            style={{ width: "100%", marginTop: "4px" }}
           >
             {loading ? "Signing in..." : "Sign In"}
-          </button>
+          </Button>
         </form>
 
         <div className="auth-divider">
@@ -182,13 +172,11 @@ function Login() {
         </div>
 
         <div className="demo-auth-box">
-          <div className="demo-auth-header">
-            <span className="demo-auth-title">
-              <FiZap /> Quick Demo Access
-            </span>
-          </div>
+          <span className="demo-auth-title">
+            <FiZap /> Quick Demo Access
+          </span>
           <p className="demo-auth-hint">
-            One-click instant login for recruiters & reviewers to test all features.
+            One-click instant login for reviewers to test all features.
           </p>
           <div className="demo-auth-actions">
             <button
@@ -204,7 +192,6 @@ function Login() {
               className="btn-demo-fill"
               onClick={handleAutofill}
               disabled={loading}
-              title="Populate demo email & password into input fields"
             >
               <FiEdit3 /> Autofill
             </button>
@@ -212,7 +199,7 @@ function Login() {
         </div>
 
         <p className="auth-bottom-text">
-          Don't have an account? <Link to="/register">Create one</Link>
+          Don&apos;t have an account? <Link to="/register">Create one</Link>
         </p>
       </div>
     </div>

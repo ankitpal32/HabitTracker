@@ -8,38 +8,36 @@ import {
   FiSearch
 } from "react-icons/fi";
 import { getHabitIcon } from "../utils/habitIcons";
+import { PageHeader, StatCard, EmptyState, LoadingState } from "../components/ui";
 
 function History() {
   const [habits, setHabits] = useState([]);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  const [dateFilter, setDateFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  /* Get habit history */
-  const getHabits = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const response = await api.get("/habits");
-      setHabits(response.data);
-    } catch (err) {
-      console.error("Error loading history:", err);
-      setError(getErrorMessage(err, "Failed to load completion history."));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const getHabits = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const response = await api.get("/habits");
+        setHabits(response.data);
+      } catch (err) {
+        console.error("Error loading history:", err);
+        setError(getErrorMessage(err, "Failed to load completion history."));
+      } finally {
+        setLoading(false);
+      }
+    };
     getHabits();
   }, []);
 
-  /* Flatten completion history */
   const history = [];
   habits.forEach((habit) => {
-    const dates = habit.completedDates || [];
-    dates.forEach((date) => {
+    (habit.completedDates || []).forEach((date) => {
       history.push({
         id: `${habit._id}-${date}`,
         habitId: habit._id,
@@ -50,106 +48,87 @@ function History() {
     });
   });
 
-  history.sort((a, b) => new Date(`${b.date}T00:00:00`) - new Date(`${a.date}T00:00:00`));
+  history.sort((a, b) => (a.date < b.date ? 1 : -1));
 
-  /* Filter by search and habit  */
   const filteredHistory = history.filter((item) => {
     const matchesSearch = item.habitName.toLowerCase().includes(search.toLowerCase());
     const matchesFilter = filter === "All" || item.habitName === filter;
-    return matchesSearch && matchesFilter;
+    const matchesDate = !dateFilter || item.date === dateFilter;
+    return matchesSearch && matchesFilter && matchesDate;
   });
 
-  /* Date formatting */
-  const formatDate = (dateStr) => {
-    const date = new Date(`${dateStr}T00:00:00`);
-    return date.toLocaleDateString("en-US", {
+  const formatDate = (dateStr) =>
+    new Date(`${dateStr}T00:00:00Z`).toLocaleDateString("en-US", {
       day: "numeric",
       month: "short",
-      year: "numeric"
+      year: "numeric",
+      timeZone: "UTC"
     });
-  };
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  const yesterdayObj = new Date();
+  yesterdayObj.setUTCDate(yesterdayObj.getUTCDate() - 1);
+  const yesterdayStr = yesterdayObj.toISOString().split("T")[0];
 
   const getDayLabel = (dateStr) => {
-    const today = new Date();
-    const date = new Date(`${dateStr}T00:00:00`);
-    today.setHours(0, 0, 0, 0);
-    date.setHours(0, 0, 0, 0);
-
-    const diffDays = Math.round((today - date) / (1000 * 60 * 60 * 24));
-    if (diffDays === 0) return "Today";
-    if (diffDays === 1) return "Yesterday";
+    if (dateStr === todayStr) return "Today";
+    if (dateStr === yesterdayStr) return "Yesterday";
     return formatDate(dateStr);
   };
 
-  /* Group by date */
   const groupedHistory = {};
   filteredHistory.forEach((item) => {
     if (!groupedHistory[item.date]) groupedHistory[item.date] = [];
     groupedHistory[item.date].push(item);
   });
 
-  const historyDates = Object.keys(groupedHistory).sort(
-    (a, b) => new Date(`${b}T00:00:00`) - new Date(`${a}T00:00:00`)
-  );
+  const historyDates = Object.keys(groupedHistory).sort((a, b) => (a < b ? 1 : -1));
 
   const totalCompletions = history.length;
-  const todayStr = new Date().toISOString().split("T")[0];
   const todayCompletions = history.filter((item) => item.date === todayStr).length;
   const activeDays = new Set(history.map((item) => item.date)).size;
 
   return (
     <div className="history-view">
-      {/* Page Header */}
-      <section className="view-header">
-        <div className="header-meta">
-          <span className="page-pretitle">LOGS</span>
-          <h1 className="page-title">Completion History</h1>
-          <p className="page-subtitle">
-            A comprehensive record of every habit you've checked in.
-          </p>
-        </div>
-      </section>
+      <PageHeader
+        pretitle="LOGS"
+        title="Completion History"
+        subtitle="A chronological record of every habit you have checked in."
+      />
 
       {error && (
-        <div className="form-error-msg" style={{ marginBottom: "1rem" }}>
+        <div className="form-error-msg" role="alert">
           {error}
         </div>
       )}
 
-      {/* Statistics Cards */}
       <section className="stats-grid three-col">
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-card-title">Total Completions</span>
-            <span className="stat-icon green"><FiCheckSquare /></span>
-          </div>
-          <strong className="stat-card-value">{totalCompletions}</strong>
-          <span className="stat-card-desc">All check-ins</span>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-card-title">Completed Today</span>
-            <span className="stat-icon violet"><FiActivity /></span>
-          </div>
-          <strong className="stat-card-value">{todayCompletions}</strong>
-          <span className="stat-card-desc">Done today</span>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-card-title">Active Days</span>
-            <span className="stat-icon orange"><FiCalendar /></span>
-          </div>
-          <strong className="stat-card-value">{activeDays}</strong>
-          <span className="stat-card-desc">Days with activity</span>
-        </div>
+        <StatCard
+          title="Total Completions"
+          value={totalCompletions}
+          description="All check-ins"
+          icon={<FiCheckSquare />}
+          tone="green"
+        />
+        <StatCard
+          title="Completed Today"
+          value={todayCompletions}
+          description="Done today"
+          icon={<FiActivity />}
+          tone="violet"
+        />
+        <StatCard
+          title="Active Days"
+          value={activeDays}
+          description="Days with activity"
+          icon={<FiCalendar />}
+          tone="orange"
+        />
       </section>
 
-      {/* Timeline Section */}
-      <section className="dashboard-section history-timeline-section">
+      <section className="dashboard-section">
         <div className="habits-toolbar">
-          <div className="habits-heading-area">
+          <div>
             <span className="section-pretitle">TIMELINE</span>
             <h2 className="section-title">Activity Log</h2>
           </div>
@@ -163,13 +142,23 @@ function History() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="search-field"
+                aria-label="Search history"
               />
             </div>
+
+            <input
+              type="date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="filter-select"
+              aria-label="Filter by date"
+            />
 
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               className="filter-select"
+              aria-label="Filter by habit"
             >
               <option value="All">All Habits</option>
               {habits.map((habit) => (
@@ -182,30 +171,31 @@ function History() {
         </div>
 
         {loading ? (
-          <div className="empty-state-card">
-            <div className="empty-icon"><FiCalendar /></div>
-            <h4>Loading history...</h4>
-            <p>Fetching your past habit check-ins.</p>
-          </div>
+          <LoadingState
+            title="Loading history..."
+            description="Fetching your past habit check-ins."
+          />
         ) : historyDates.length === 0 ? (
-          <div className="empty-state-card">
-            <div className="empty-icon"><FiCalendar /></div>
-            <h4>{history.length === 0 ? "No history yet" : "No matching activity"}</h4>
-            <p>
-              {history.length === 0
+          <EmptyState
+            icon={<FiCalendar />}
+            title={history.length === 0 ? "No history yet" : "No matching activity"}
+            description={
+              history.length === 0
                 ? "Complete habits to build up your history log."
-                : "Try a different search term or habit filter."}
-            </p>
-          </div>
+                : "Try a different search term, date, or habit filter."
+            }
+          />
         ) : (
           <div className="timeline-container">
             {historyDates.map((date) => (
               <div className="timeline-group" key={date}>
                 <div className="timeline-date-header">
-                  <span className="timeline-dot"><FiCheckCircle /></span>
+                  <span className="timeline-dot">
+                    <FiCheckCircle />
+                  </span>
                   <div className="timeline-date-text">
                     <strong>{getDayLabel(date)}</strong>
-                    {getDayLabel(date) !== "Today" && getDayLabel(date) !== "Yesterday" && (
+                    {getDayLabel(date) !== "Today" && getDayLabel(date) !== "Yesterday" ? null : (
                       <span className="timeline-date-sub">{formatDate(date)}</span>
                     )}
                   </div>

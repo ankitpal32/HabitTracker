@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
-import { FiEye, FiEyeOff, FiAlertCircle, FiCheckCircle, FiArrowLeft, FiZap, FiEdit3 } from "react-icons/fi";
+import {
+  FiAlertCircle,
+  FiCheckCircle,
+  FiArrowLeft,
+  FiZap,
+  FiEdit3
+} from "react-icons/fi";
+import { Input, Button } from "../components/ui";
 import logo from "../images/logo.png";
 
 const DEMO_NAME = "Demo Recruiter";
@@ -14,13 +21,10 @@ function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  /* Password strength evaluation */
   const getPasswordStrength = () => {
     if (!password) return "";
     let score = 0;
@@ -35,16 +39,15 @@ function Register() {
 
   const passwordStrength = getPasswordStrength();
 
-  /* Autofill demo details */
   const handleAutofillDemo = () => {
     setName(DEMO_NAME);
     setEmail(DEMO_EMAIL);
     setPassword(DEMO_PASSWORD);
     setConfirmPassword(DEMO_PASSWORD);
     setError("");
+    setSuccess("");
   };
 
-  /* Register user */
   const handleRegister = async (event) => {
     event.preventDefault();
     if (loading) return;
@@ -103,7 +106,7 @@ function Register() {
         <FiArrowLeft /> Back to Home
       </Link>
 
-      <div className="auth-card-box">
+      <div className="auth-card-box page-enter">
         <div className="auth-brand-header">
           <img src={logo} alt="HabitTrack Logo" className="auth-brand-logo" />
           <h1 className="auth-heading">Create an account</h1>
@@ -113,74 +116,62 @@ function Register() {
         </div>
 
         {error && (
-          <div className="auth-inline-alert error">
+          <div className="auth-inline-alert error" role="alert">
             <FiAlertCircle />
             <span>{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="auth-inline-alert success">
+          <div className="auth-inline-alert success" role="status">
             <FiCheckCircle />
             <span>{success}</span>
           </div>
         )}
 
         <form onSubmit={handleRegister} className="auth-form-body">
-          <div className="form-group">
-            <label>Full Name</label>
-            <input
-              type="text"
-              placeholder="e.g. Ankit Pal"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setError("");
-              }}
-              disabled={loading}
-              autoComplete="name"
-            />
-          </div>
+          <Input
+            label="Full Name"
+            type="text"
+            placeholder="e.g. Ankit Pal"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError("");
+              setSuccess("");
+            }}
+            disabled={loading}
+            autoComplete="name"
+          />
 
-          <div className="form-group">
-            <label>Email Address</label>
-            <input
-              type="email"
-              placeholder="ankit@gmail.com"
-              value={email}
+          <Input
+            label="Email Address"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setError("");
+              setSuccess("");
+            }}
+            disabled={loading}
+            autoComplete="email"
+          />
+
+          <div>
+            <Input
+              label="Password"
+              type="password"
+              placeholder="Create a strong password"
+              value={password}
               onChange={(e) => {
-                setEmail(e.target.value);
+                setPassword(e.target.value);
                 setError("");
                 setSuccess("");
               }}
               disabled={loading}
-              autoComplete="email"
+              autoComplete="new-password"
             />
-          </div>
-
-          <div className="form-group">
-            <label>Password</label>
-            <div className="password-input-wrapper">
-              <input
-                type={showPassword ? "text" : "password"}
-                placeholder="Create a strong password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError("");
-                }}
-                disabled={loading}
-                autoComplete="new-password"
-              />
-              <button
-                type="button"
-                className="password-toggle-trigger"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? <FiEyeOff /> : <FiEye />}
-              </button>
-            </div>
 
             {password && (
               <div className="strength-meter-wrap">
@@ -199,38 +190,29 @@ function Register() {
             )}
           </div>
 
-          <div className="form-group">
-            <label>Confirm Password</label>
-            <div className="password-input-wrapper">
-              <input
-                type={showConfirmPassword ? "text" : "password"}
-                placeholder="Repeat your password"
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  setError("");
-                }}
-                disabled={loading}
-                autoComplete="new-password"
-              />
-              <button
-                type="button"
-                className="password-toggle-trigger"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-              >
-                {showConfirmPassword ? <FiEyeOff /> : <FiEye />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="btn-primary auth-submit-btn"
+          <Input
+            label="Confirm Password"
+            type="password"
+            placeholder="Repeat your password"
+            value={confirmPassword}
+            onChange={(e) => {
+              setConfirmPassword(e.target.value);
+              setError("");
+              setSuccess("");
+            }}
             disabled={loading}
+            autoComplete="new-password"
+          />
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={loading}
+            style={{ width: "100%", marginTop: "4px" }}
           >
             {loading ? "Creating Account..." : "Create Account"}
-          </button>
+          </Button>
         </form>
 
         <div className="auth-divider">
@@ -238,11 +220,9 @@ function Register() {
         </div>
 
         <div className="demo-auth-box">
-          <div className="demo-auth-header">
-            <span className="demo-auth-title">
-              <FiZap /> Recruiter Quick Fill
-            </span>
-          </div>
+          <span className="demo-auth-title">
+            <FiZap /> Recruiter Quick Fill
+          </span>
           <p className="demo-auth-hint">
             Populate sample registration information with one click.
           </p>

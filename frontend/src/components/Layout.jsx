@@ -1,26 +1,27 @@
 import { useState, useEffect } from "react";
-import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
-import {
-  FiHome,
-  FiBarChart2,
-  FiClock,
-  FiUser,
-  FiSettings,
-  FiLogOut,
-  FiMenu,
-  FiX,
-  FiChevronDown,
-} from "react-icons/fi";
-import { FaTrophy } from "react-icons/fa";
-import logo from "../images/logo.png";
+import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import { FiHome, FiCheckSquare, FiBarChart2, FiCalendar, FiSettings } from "react-icons/fi";
+import Sidebar from "./Sidebar";
+import Topbar from "./Topbar";
+import { NAV_ITEMS } from "../utils/navigation";
 
 const getAvatarKey = (u) => (u?.id ? `profileImage_${u.id}` : "profileImage");
+
+const MOBILE_TABS = [
+  { to: "/dashboard", label: "Overview", icon: FiHome },
+  { to: "/habits", label: "Habits", icon: FiCheckSquare },
+  { to: "/progress", label: "Progress", icon: FiBarChart2 },
+  { to: "/calendar", label: "Calendar", icon: FiCalendar },
+  { to: "/settings", label: "Settings", icon: FiSettings }
+];
 
 function Layout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem("sidebarCollapsed") === "true"
+  );
 
   const [user, setUser] = useState(() => {
     try {
@@ -31,7 +32,7 @@ function Layout({ children }) {
   });
 
   const [avatar, setAvatar] = useState(
-    () => localStorage.getItem(getAvatarKey(user)) || "",
+    () => localStorage.getItem(getAvatarKey(user)) || ""
   );
 
   useEffect(() => {
@@ -40,7 +41,7 @@ function Layout({ children }) {
       try {
         nextUser = JSON.parse(localStorage.getItem("user")) || null;
       } catch {
-        // Ignore malformed user JSON in localStorage
+        // Ignore malformed localStorage user JSON
       }
       setUser(nextUser);
       setAvatar(nextUser ? localStorage.getItem(getAvatarKey(nextUser)) || "" : "");
@@ -50,11 +51,15 @@ function Layout({ children }) {
     return () => window.removeEventListener("userUpdated", handleUserUpdate);
   }, []);
 
-  /* Close mobile menu on route change */
   useEffect(() => {
     setMobileMenuOpen(false);
-    setDropdownOpen(false);
   }, [location.pathname]);
+
+  const toggleCollapse = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    localStorage.setItem("sidebarCollapsed", String(next));
+  };
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -63,234 +68,51 @@ function Layout({ children }) {
     navigate("/login");
   };
 
+  const currentNav = NAV_ITEMS.find((item) => item.to === location.pathname);
+  const pageTitle = currentNav ? currentNav.label : "Habit Tracker";
+
   return (
-    <div className="app-shell">
-      {/* Top Navbar */}
-      <header className="top-navbar">
-        <div className="navbar-inner-container">
-          {/* Left: Brand Logo & Wordmark */}
-          <Link to="/dashboard" className="navbar-brand-link">
-            <img src={logo} alt="HabitTrack Logo" className="navbar-logo-img" />
-            <span className="navbar-brand-name">HabitTrack</span>
-          </Link>
+    <div className="saas-shell">
+      <Sidebar
+        collapsed={collapsed}
+        onToggleCollapse={toggleCollapse}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        onLogout={logout}
+      />
 
-          {/* Center: Horizontal Navigation Links (Desktop) */}
-          <nav className="desktop-navbar-nav">
+      <div className="saas-main-col">
+        <Topbar
+          pageTitle={pageTitle}
+          user={user}
+          avatar={avatar}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onLogout={logout}
+        />
+
+        <main className="saas-content-body page-enter" key={location.pathname}>
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="mobile-bottom-nav" aria-label="Quick mobile navigation">
+        {MOBILE_TABS.map((tab) => {
+          const Icon = tab.icon;
+          return (
             <NavLink
-              to="/dashboard"
+              key={tab.to}
+              to={tab.to}
               className={({ isActive }) =>
-                isActive ? "nav-link-item active" : "nav-link-item"
+                `mobile-bottom-link ${isActive ? "active" : ""}`
               }
             >
-              <FiHome className="nav-item-icon" />
-              <span>Dashboard</span>
+              <Icon style={{ fontSize: "18px" }} />
+              <span>{tab.label}</span>
             </NavLink>
-
-            <NavLink
-              to="/progress"
-              className={({ isActive }) =>
-                isActive ? "nav-link-item active" : "nav-link-item"
-              }
-            >
-              <FiBarChart2 className="nav-item-icon" />
-              <span>Progress</span>
-            </NavLink>
-
-            <NavLink
-              to="/history"
-              className={({ isActive }) =>
-                isActive ? "nav-link-item active" : "nav-link-item"
-              }
-            >
-              <FiClock className="nav-item-icon" />
-              <span>History</span>
-            </NavLink>
-
-            <NavLink
-              to="/achievements"
-              className={({ isActive }) =>
-                isActive ? "nav-link-item active" : "nav-link-item"
-              }
-            >
-              <FaTrophy className="nav-item-icon" />
-              <span>Achievements</span>
-            </NavLink>
-          </nav>
-
-          {/* User Profile Menu */}
-          <div className="navbar-actions-right">
-            {/* User Dropdown */}
-            <div className="navbar-user-dropdown-wrap">
-              <button
-                type="button"
-                className="navbar-user-trigger"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                aria-expanded={dropdownOpen}
-              >
-                <div className="navbar-user-avatar">
-                  {avatar ? (
-                    <img src={avatar} alt="User avatar" />
-                  ) : (
-                    user?.name?.charAt(0).toUpperCase() || "U"
-                  )}
-                </div>
-                <span className="navbar-user-name">{user?.name || "User"}</span>
-                <FiChevronDown className="navbar-chevron-icon" />
-              </button>
-
-              {dropdownOpen && (
-                <>
-                  <div
-                    className="dropdown-overlay"
-                    onClick={() => setDropdownOpen(false)}
-                  />
-                  <div className="navbar-dropdown-panel">
-                    <NavLink
-                      to="/profile"
-                      className="dropdown-menu-link"
-                      onClick={() => setDropdownOpen(false)}
-                    >
-                      <FiUser /> Profile
-                    </NavLink>
-                    <NavLink
-                      to="/settings"
-                      className="dropdown-menu-link"
-                      onClick={() => setDropdownOpen(false)}
-                    >
-                      <FiSettings /> Settings
-                    </NavLink>
-                    <div className="dropdown-divider-line" />
-                    <button
-                      type="button"
-                      className="dropdown-menu-link danger"
-                      onClick={() => {
-                        setDropdownOpen(false);
-                        logout();
-                      }}
-                    >
-                      <FiLogOut /> Logout
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Mobile Hamburger Menu Toggle */}
-            <button
-              type="button"
-              className="navbar-mobile-toggle"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-              aria-expanded={mobileMenuOpen}
-            >
-              {mobileMenuOpen ? <FiX /> : <FiMenu />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Navigation Dropdown Panel */}
-        {mobileMenuOpen && (
-          <>
-            <div
-              className="mobile-nav-backdrop"
-              onClick={() => setMobileMenuOpen(false)}
-            />
-            <div className="mobile-nav-panel">
-              <div className="mobile-user-banner">
-                <div className="navbar-user-avatar">
-                  {avatar ? (
-                    <img src={avatar} alt="User avatar" />
-                  ) : (
-                    user?.name?.charAt(0).toUpperCase() || "U"
-                  )}
-                </div>
-                <div className="mobile-user-details">
-                  <strong>{user?.name || "User"}</strong>
-                  <span>{user?.email || ""}</span>
-                </div>
-              </div>
-
-              <nav className="mobile-nav-list">
-                <NavLink
-                  to="/dashboard"
-                  className={({ isActive }) =>
-                    isActive ? "mobile-nav-link active" : "mobile-nav-link"
-                  }
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <FiHome className="mobile-nav-icon" /> <span>Dashboard</span>
-                </NavLink>
-
-                <NavLink
-                  to="/progress"
-                  className={({ isActive }) =>
-                    isActive ? "mobile-nav-link active" : "mobile-nav-link"
-                  }
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <FiBarChart2 className="mobile-nav-icon" /> <span>Progress</span>
-                </NavLink>
-
-                <NavLink
-                  to="/history"
-                  className={({ isActive }) =>
-                    isActive ? "mobile-nav-link active" : "mobile-nav-link"
-                  }
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <FiClock className="mobile-nav-icon" /> <span>History</span>
-                </NavLink>
-
-                <NavLink
-                  to="/achievements"
-                  className={({ isActive }) =>
-                    isActive ? "mobile-nav-link active" : "mobile-nav-link"
-                  }
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <FaTrophy className="mobile-nav-icon" /> <span>Achievements</span>
-                </NavLink>
-
-                <NavLink
-                  to="/profile"
-                  className={({ isActive }) =>
-                    isActive ? "mobile-nav-link active" : "mobile-nav-link"
-                  }
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <FiUser className="mobile-nav-icon" /> <span>Profile</span>
-                </NavLink>
-
-                <NavLink
-                  to="/settings"
-                  className={({ isActive }) =>
-                    isActive ? "mobile-nav-link active" : "mobile-nav-link"
-                  }
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <FiSettings className="mobile-nav-icon" /> <span>Settings</span>
-                </NavLink>
-
-                <div className="mobile-nav-divider" />
-
-                <button
-                  type="button"
-                  className="mobile-nav-link logout-btn"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    logout();
-                  }}
-                >
-                  <FiLogOut className="mobile-nav-icon" /> <span>Logout</span>
-                </button>
-              </nav>
-            </div>
-          </>
-        )}
-      </header>
-
-      {/* Main Content Area */}
-      <main className="app-content-body">{children}</main>
+          );
+        })}
+      </nav>
     </div>
   );
 }

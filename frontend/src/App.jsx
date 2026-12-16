@@ -4,9 +4,12 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import PublicInfoPage from "./pages/PublicInfoPage";
 
 import Dashboard from "./pages/Dashboard";
+import Habits from "./pages/Habits";
 import Progress from "./pages/Progress";
+import Calendar from "./pages/Calendar";
 import History from "./pages/History";
 import Achievements from "./pages/Achievements";
 import Profile from "./pages/Profile";
@@ -28,6 +31,10 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/about" element={<PublicInfoPage pageKey="about" />} />
+        <Route path="/contact" element={<PublicInfoPage pageKey="contact" />} />
+        <Route path="/privacy" element={<PublicInfoPage pageKey="privacy" />} />
+        <Route path="/terms" element={<PublicInfoPage pageKey="terms" />} />
 
         {/* Authenticated routes */}
         <Route
@@ -41,11 +48,31 @@ function App() {
           }
         />
         <Route
+          path="/habits"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <Habits />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/progress"
           element={
             <ProtectedRoute>
               <Layout>
                 <Progress />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/calendar"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <Calendar />
               </Layout>
             </ProtectedRoute>
           }
@@ -96,4 +123,3 @@ function App() {
 }
 
 export default App;
-

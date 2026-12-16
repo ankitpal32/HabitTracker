@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import api, { getErrorMessage } from "../services/api";
 import { FiZap, FiCheckCircle, FiBarChart2, FiActivity } from "react-icons/fi";
 import { getHabitIcon } from "../utils/habitIcons";
+import { PageHeader, StatCard, EmptyState, LoadingState } from "../components/ui";
+import ProgressChart from "../components/ProgressChart";
 
 function Progress() {
   const [habits, setHabits] = useState([]);
@@ -9,49 +11,44 @@ function Progress() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  /* Fetch habits */
-  const getHabits = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const response = await api.get("/habits");
-      setHabits(response.data);
-    } catch (err) {
-      console.error("Error loading progress:", err);
-      setError(getErrorMessage(err, "Failed to load progress analytics."));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const getHabits = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const response = await api.get("/habits");
+        setHabits(response.data);
+      } catch (err) {
+        console.error("Error loading progress:", err);
+        setError(getErrorMessage(err, "Failed to load progress analytics."));
+      } finally {
+        setLoading(false);
+      }
+    };
     getHabits();
   }, []);
 
-  /* Calculate core metrics */
-  const completedToday = habits.filter((habit) => habit.completedToday).length;
+  const completedToday = habits.filter((h) => h.completedToday).length;
   const totalHabits = habits.length;
   const todayProgress = totalHabits === 0 ? 0 : Math.round((completedToday / totalHabits) * 100);
   const bestStreak = totalHabits === 0 ? 0 : Math.max(...habits.map((h) => Number(h.streak) || 0));
   const totalCompletions = habits.reduce((acc, h) => acc + (h.completedDates?.length || 0), 0);
 
-  /* Helper to get formatted ISO date */
   const getDate = (daysAgo) => {
     const date = new Date();
     date.setDate(date.getDate() - daysAgo);
     return date.toISOString().split("T")[0];
   };
 
-  /* chart data */
   const activityData = [];
   for (let i = range - 1; i >= 0; i--) {
     const dateStr = getDate(i);
-    const dateObj = new Date(`${dateStr}T00:00:00`);
+    const dateObj = new Date(`${dateStr}T00:00:00Z`);
     const completedCount = habits.filter((h) => h.completedDates?.includes(dateStr)).length;
     const label =
       range === 7
-        ? dateObj.toLocaleDateString("en-US", { weekday: "short" })
-        : dateObj.toLocaleDateString("en-US", { day: "numeric" });
+        ? dateObj.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })
+        : dateObj.toLocaleDateString("en-US", { day: "numeric", timeZone: "UTC" });
 
     activityData.push({
       date: dateStr,
@@ -61,7 +58,23 @@ function Progress() {
     });
   }
 
-  /* Completion percentage for each habit */
+  // Day-of-week performance across all recorded completion dates
+  const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
+  habits.forEach((h) => {
+    (h.completedDates || []).forEach((dateStr) => {
+      const dow = new Date(`${dateStr}T00:00:00Z`).getUTCDay();
+      if (!Number.isNaN(dow)) weekdayCounts[dow] += 1;
+    });
+  });
+  const weekdayData = weekdayNames.map((name, idx) => ({
+    date: name,
+    label: name,
+    completed: weekdayCounts[idx],
+    isToday: new Date().getUTCDay() === idx
+  }));
+  const maxWeekday = Math.max(1, ...weekdayCounts);
+
   const getHabitRate = (habit) => {
     const completedDates = habit.completedDates || [];
     if (completedDates.length === 0) return 0;
@@ -79,151 +92,120 @@ function Progress() {
   if (loading) {
     return (
       <div className="progress-view">
-        <section className="view-header">
-          <div className="header-meta">
-            <span className="page-pretitle">ANALYTICS</span>
-            <h1 className="page-title">Habit Progress & Insights</h1>
-            <p className="page-subtitle">Loading your habit analytics...</p>
-          </div>
-        </section>
-        <div className="empty-state-card">
-          <div className="empty-icon"><FiActivity /></div>
-          <h4>Loading progress...</h4>
-          <p>Analyzing your habit performance and activity history.</p>
-        </div>
+        <PageHeader
+          pretitle="ANALYTICS"
+          title="Habit Progress & Insights"
+          subtitle="Loading your habit analytics..."
+        />
+        <LoadingState
+          title="Loading progress..."
+          description="Analyzing your habit performance and activity history."
+        />
       </div>
     );
   }
 
   return (
     <div className="progress-view">
-
-      {/* Page Header */}
-      <section className="view-header">
-        <div className="header-meta">
-          <span className="page-pretitle">ANALYTICS</span>
-          <h1 className="page-title">Habit Progress & Insights</h1>
-          <p className="page-subtitle">
-            Understand your daily momentum and habit consistency.
-          </p>
-        </div>
-      </section>
+      <PageHeader
+        pretitle="ANALYTICS"
+        title="Habit Progress & Insights"
+        subtitle="Understand your daily momentum and habit consistency."
+      />
 
       {error && (
-        <div className="form-error-msg" style={{ marginBottom: "1rem" }}>
+        <div className="form-error-msg" role="alert">
           {error}
         </div>
       )}
 
-      {/* 3 Metric Cards */}
       <section className="stats-grid three-col">
-        <div className="stat-card progress-stat-card">
-          <div className="stat-card-content">
-            <div className="stat-card-header">
-              <span className="stat-card-title">Today's Progress</span>
+        <StatCard
+          title="Today's Progress"
+          value={`${todayProgress}%`}
+          description={`${completedToday} of ${totalHabits} completed`}
+          ringProgress={todayProgress}
+        />
+        <StatCard
+          title="Best Streak"
+          value={`${bestStreak}d`}
+          description="Continuous active days"
+          icon={<FiZap />}
+          tone="orange"
+        />
+        <StatCard
+          title="Total Completions"
+          value={totalCompletions}
+          description="All-time check-ins"
+          icon={<FiCheckCircle />}
+          tone="green"
+        />
+      </section>
+
+      <div className="dashboard-split-grid">
+        {/* Completion Trend Chart */}
+        <section className="dashboard-section">
+          <div className="section-header-compact">
+            <div>
+              <span className="section-pretitle">TIMELINE</span>
+              <h3 className="section-title">Habit Activity</h3>
             </div>
-            <strong className="stat-card-value">{todayProgress}%</strong>
-            <span className="stat-card-desc">{completedToday} of {totalHabits} completed</span>
-          </div>
-          <div className="stat-progress-ring">
-            <svg width="48" height="48" viewBox="0 0 48 48">
-              <circle cx="24" cy="24" r="18" className="ring-track" />
-              <circle
-                cx="24"
-                cy="24"
-                r="18"
-                className="ring-fill"
-                strokeDasharray={2 * Math.PI * 18}
-                strokeDashoffset={
-                  2 * Math.PI * 18 - (todayProgress / 100) * (2 * Math.PI * 18)
-                }
-              />
-            </svg>
-          </div>
-        </div>
 
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-card-title">Best Streak</span>
-            <span className="stat-card-icon orange"><FiZap /></span>
+            <div className="range-toggle-group" role="group" aria-label="Time range">
+              <button
+                type="button"
+                className={`range-tab-btn ${range === 7 ? "active" : ""}`}
+                onClick={() => setRange(7)}
+              >
+                7 Days
+              </button>
+              <button
+                type="button"
+                className={`range-tab-btn ${range === 30 ? "active" : ""}`}
+                onClick={() => setRange(30)}
+              >
+                30 Days
+              </button>
+            </div>
           </div>
-          <strong className="stat-card-value">{bestStreak}</strong>
-          <span className="stat-card-desc">Continuous active days</span>
-        </div>
 
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-card-title">Total Completions</span>
-            <span className="stat-card-icon green"><FiCheckCircle /></span>
+          {totalHabits === 0 ? (
+            <EmptyState
+              icon={<FiBarChart2 />}
+              title="No activity recorded"
+              description="Create and complete habits to see your activity timeline here."
+            />
+          ) : (
+            <ProgressChart data={activityData} maxValue={totalHabits} height={220} />
+          )}
+        </section>
+
+        {/* Day-of-week breakdown */}
+        <section className="dashboard-section">
+          <div className="section-header-compact">
+            <div>
+              <span className="section-pretitle">PATTERNS</span>
+              <h3 className="section-title">Day-of-Week Performance</h3>
+            </div>
+            <span className="section-badge">All-time</span>
           </div>
-          <strong className="stat-card-value">{totalCompletions}</strong>
-          <span className="stat-card-desc">All-time check-ins</span>
-        </div>
-      </section>
 
-      {/* Activity Timeline Chart*/}
-      <section className="dashboard-section activity-chart-section">
+          {totalCompletions === 0 ? (
+            <EmptyState
+              icon={<FiActivity />}
+              title="No check-ins yet"
+              description="Complete habits to discover your strongest days of the week."
+            />
+          ) : (
+            <ProgressChart data={weekdayData} maxValue={maxWeekday} height={220} />
+          )}
+        </section>
+      </div>
+
+      {/* Habit Consistency Breakdown */}
+      <section className="dashboard-section">
         <div className="section-header-compact">
-          <div className="section-title-wrap">
-            <span className="section-pretitle">TIMELINE</span>
-            <h3 className="section-title">Habit Activity</h3>
-          </div>
-
-          <div className="range-toggle-group">
-            <button
-              type="button"
-              className={`range-tab-btn ${range === 7 ? "active" : ""}`}
-              onClick={() => setRange(7)}
-            >
-              7 Days
-            </button>
-            <button
-              type="button"
-              className={`range-tab-btn ${range === 30 ? "active" : ""}`}
-              onClick={() => setRange(30)}
-            >
-              30 Days
-            </button>
-          </div>
-        </div>
-
-        {totalHabits === 0 ? (
-          <div className="empty-state-card">
-            <div className="empty-icon"><FiBarChart2 /></div>
-            <h4>No activity recorded</h4>
-            <p>Create and complete habits to see your activity timeline here.</p>
-          </div>
-        ) : (
-          <div className={`activity-bars-container ${range === 30 ? "month-mode" : "week-mode"}`}>
-            {activityData.map((d) => {
-              const maxVal = Math.max(1, totalHabits);
-              const heightPct = Math.round((d.completed / maxVal) * 100);
-
-              return (
-                <div
-                  key={d.date}
-                  className={`activity-bar-col ${d.isToday ? "today" : ""}`}
-                  title={`${d.completed} habit${d.completed === 1 ? "" : "s"} on ${d.date}`}
-                >
-                  <div className="bar-track">
-                    <div
-                      className={`bar-fill ${d.completed > 0 ? "active" : "empty"}`}
-                      style={{ height: `${heightPct === 0 ? 8 : heightPct}%` }}
-                    />
-                  </div>
-                  <span className="bar-label">{d.label}</span>
-                  <strong className="bar-val">{d.completed}</strong>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Habit Performance */}
-      <section className="dashboard-section performance-section">
-        <div className="section-header-compact">
-          <div className="section-title-wrap">
+          <div>
             <span className="section-pretitle">PERFORMANCE</span>
             <h3 className="section-title">Habit Consistency Breakdown</h3>
           </div>
@@ -231,11 +213,11 @@ function Progress() {
         </div>
 
         {habits.length === 0 ? (
-          <div className="empty-state-card">
-            <div className="empty-icon"><FiActivity /></div>
-            <h4>No habits to measure</h4>
-            <p>Your habit breakdown will appear here once you create habits.</p>
-          </div>
+          <EmptyState
+            icon={<FiActivity />}
+            title="No habits to measure"
+            description="Your habit breakdown will appear here once you create habits."
+          />
         ) : (
           <div className="performance-cards-list">
             {habits.map((habit) => {
@@ -245,22 +227,15 @@ function Progress() {
               return (
                 <div key={habit._id} className="performance-row-card">
                   <div className="perf-left">
-                    <div className="perf-icon-wrap">
-                      {getHabitIcon(habit.name)}
-                    </div>
-                    <div className="perf-meta">
+                    <div className="perf-icon-wrap">{getHabitIcon(habit.name)}</div>
+                    <div style={{ minWidth: 0 }}>
                       <h4 className="perf-name">{habit.name}</h4>
                       <span className="perf-freq">{habit.frequency}</span>
                     </div>
                   </div>
 
-                  <div className="perf-center">
-                    <div className="perf-bar-track">
-                      <div
-                        className="perf-bar-fill"
-                        style={{ width: `${rate}%` }}
-                      />
-                    </div>
+                  <div className="perf-bar-track" aria-hidden="true">
+                    <div className="perf-bar-fill" style={{ width: `${rate}%` }} />
                   </div>
 
                   <div className="perf-right">
@@ -269,7 +244,7 @@ function Progress() {
                       <span>Consistency</span>
                     </div>
                     <div className="perf-stat">
-                      <strong>🔥 {habit.streak || 0}</strong>
+                      <strong>{habit.streak || 0}d</strong>
                       <span>Streak</span>
                     </div>
                     <div className="perf-stat">
