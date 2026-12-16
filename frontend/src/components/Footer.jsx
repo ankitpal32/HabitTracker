@@ -6,10 +6,11 @@ function Footer({ showCta = true }) {
   const currentYear = new Date().getFullYear();
 
   return (
-    <div className="site-footer-wrap">
+    <>
       {showCta && (
         <section className="footer-cta-band" aria-label="Get started call to action">
           <div className="footer-cta-card">
+            <span className="section-pretitle">GET STARTED</span>
             <h2>Make Every Day Count.</h2>
             <p>
               Small steps today. Meaningful progress tomorrow. Start building routines that last.
@@ -121,7 +122,7 @@ function Footer({ showCta = true }) {
           </div>
         </div>
       </footer>
-    </div>
+    </>
   );
 }
 
