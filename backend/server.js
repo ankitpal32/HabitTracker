@@ -15,32 +15,37 @@ const app = express();
 
 // Allowed CORS origins
 const isProd = process.env.NODE_ENV === "production";
-const vercelOrigin = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL.replace(/^https?:\/\//, "")}`
-  : null;
+const toHttpsOrigin = (val) =>
+  val ? `https://${val.replace(/^https?:\/\//, "").replace(/\/+$/, "")}` : null;
 
 const allowedOrigins = [
   process.env.CLIENT_URL,
   process.env.FRONTEND_URL,
-  vercelOrigin,
+  toHttpsOrigin(process.env.VERCEL_URL),
+  toHttpsOrigin(process.env.VERCEL_BRANCH_URL),
+  toHttpsOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL),
   ...(!isProd
     ? ["http://localhost:5173", "http://localhost:5174", "http://localhost:3000"]
     : [])
 ].filter(Boolean);
 
 app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. mobile apps, curl, Postman, same-origin)
-      if (!origin) return callback(null, true);
+  cors((req, callback) => {
+    const origin = req.header("Origin");
+    const host = req.header("x-forwarded-host") || req.header("host");
+    const proto = req.header("x-forwarded-proto") || req.protocol || "https";
+    const sameOrigin = host ? `${proto}://${host}` : null;
 
-      if (allowedOrigins.includes(origin) || !isProd) {
-        return callback(null, true);
-      }
+    const isAllowed =
+      !origin ||
+      !isProd ||
+      (sameOrigin && origin === sameOrigin) ||
+      allowedOrigins.includes(origin);
 
-      return callback(new Error("Not allowed by CORS"));
-    },
-    credentials: true
+    callback(null, {
+      origin: isAllowed,
+      credentials: true
+    });
   })
 );
 
