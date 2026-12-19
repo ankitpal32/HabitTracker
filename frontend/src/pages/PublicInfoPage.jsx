@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { FiArrowLeft } from "react-icons/fi";
+import { TbArrowLeft } from "react-icons/tb";
 import Footer from "../components/Footer";
-import logo from "../images/logo.png";
+import BrandMark from "../components/BrandMark";
+import "./Home.css";
 
 const PAGE_CONTENT = {
   about: {
@@ -71,24 +72,23 @@ function PublicInfoPage({ pageKey }) {
   const isAuthenticated = Boolean(localStorage.getItem("token"));
 
   return (
-    <div className="home-view">
-      <header className="home-navbar">
-        <div className="home-nav-container">
-          <Link to="/" className="home-brand">
-            <img src={logo} alt="Habit Tracker Logo" className="home-brand-logo" />
+    <div className="lp-root">
+      <header className="lp-header">
+        <div className="lp-nav-inner">
+          <Link to="/" className="lp-brand">
+            <BrandMark size={30} />
             <span>Habit Tracker</span>
           </Link>
-          <div className="home-nav-links" style={{ display: "flex" }}>
-            <Link to="/" className="home-nav-link">
-              <FiArrowLeft style={{ verticalAlign: "middle", marginRight: "4px" }} />
-              Home
+          <div className="lp-nav-actions" style={{ display: "flex" }}>
+            <Link to="/" className="lp-nav-link" style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <TbArrowLeft /> Home
             </Link>
             {isAuthenticated ? (
-              <Link to="/dashboard" className="btn-primary">
+              <Link to="/dashboard" className="lp-btn-primary">
                 Dashboard
               </Link>
             ) : (
-              <Link to="/register" className="btn-primary">
+              <Link to="/register" className="lp-btn-primary">
                 Get Started
               </Link>
             )}

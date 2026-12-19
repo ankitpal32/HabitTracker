@@ -1,0 +1,575 @@
+/* ==========================================================================
+   Habit Tracker Landing Page — Clean Indigo Light System
+   ========================================================================== */
+
+.lp-root {
+  --lp-font-display: var(--font-display, "Fraunces", Georgia, serif);
+  --lp-font-sans: var(--font-sans, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  --lp-font-mono: var(--font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace);
+
+  --lp-bg: var(--color-background, #F8FAFC);
+  --lp-surface: var(--color-surface, #FFFFFF);
+  --lp-surface-subtle: var(--color-surface-secondary, #F1F5F9);
+  --lp-ink: var(--color-text-primary, #0F172A);
+  --lp-ink-secondary: var(--color-text-secondary, #475569);
+  --lp-ink-muted: var(--color-text-muted, #64748B);
+  --lp-border: var(--color-border, #E2E8F0);
+  --lp-border-strong: var(--color-border-strong, #94A3B8);
+
+  --lp-accent: var(--color-primary, #4F46E5);
+  --lp-accent-hover: var(--color-primary-hover, #4338CA);
+  --lp-accent-soft: var(--color-primary-light, #EEF2FF);
+  --lp-accent-subtle: var(--color-primary-subtle, #E0E7FF);
+  --lp-btn-bg: var(--color-primary, #4F46E5);
+  --lp-btn-hover: var(--color-primary-hover, #4338CA);
+  --lp-btn-text: #FFFFFF;
+
+  --lp-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+
+  min-height: 100vh;
+  background-color: var(--lp-bg);
+  color: var(--lp-ink);
+  font-family: var(--lp-font-sans);
+  line-height: 1.6;
+}
+
+.lp-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Skip Link */
+.lp-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--lp-btn-bg);
+  color: var(--lp-btn-text);
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.lp-skip-link:focus {
+  left: 16px;
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+.lp-btn-primary,
+.lp-root .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  min-height: 44px;
+  border-radius: 10px;
+  background-color: var(--lp-btn-bg);
+  color: var(--lp-btn-text);
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  border: 1px solid transparent;
+  transition: background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.lp-btn-primary:hover,
+.lp-root .btn-primary:hover {
+  background-color: var(--lp-btn-hover);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
+  transform: translateY(-1px);
+}
+
+.lp-btn-primary.lp-btn-lg,
+.lp-root .btn-primary.ui-btn-lg {
+  padding: 13px 24px;
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.lp-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  min-height: 48px;
+  border-radius: 10px;
+  background-color: var(--lp-surface);
+  color: var(--lp-ink);
+  border: 1px solid var(--lp-border);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.lp-btn-secondary:hover {
+  background-color: var(--lp-surface-subtle);
+  border-color: var(--lp-border-strong);
+}
+
+/* ==========================================================================
+   Header & Navigation
+   ========================================================================== */
+.lp-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: var(--lp-bg);
+  border-bottom: 1px solid var(--lp-border);
+}
+
+@supports (backdrop-filter: blur(8px)) {
+  .lp-header {
+    background-color: color-mix(in srgb, var(--lp-bg) 90%, transparent);
+    backdrop-filter: blur(10px);
+  }
+}
+
+.lp-nav-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.lp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--lp-font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--lp-ink);
+}
+
+.lp-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.lp-nav-link {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--lp-ink-secondary);
+  padding: 6px 2px;
+  transition: color 0.15s ease;
+}
+
+.lp-nav-link:hover {
+  color: var(--lp-accent);
+}
+
+.lp-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.lp-mobile-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--lp-border);
+  background-color: var(--lp-surface);
+  color: var(--lp-ink);
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.lp-mobile-drawer {
+  display: none;
+  border-top: 1px solid var(--lp-border);
+  background-color: var(--lp-surface);
+  padding: 16px 24px 24px;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lp-mobile-drawer a {
+  padding: 10px 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--lp-ink-secondary);
+  border-bottom: 1px solid var(--lp-border);
+}
+
+.lp-mobile-drawer .lp-btn-primary {
+  margin-top: 8px;
+  border-bottom: none;
+  color: var(--lp-btn-text);
+}
+
+/* ==========================================================================
+   Hero Section
+   ========================================================================== */
+.lp-hero {
+  padding: 76px 0 84px;
+  border-bottom: 1px solid var(--lp-border);
+  background-color: var(--lp-surface);
+}
+
+.lp-hero-content {
+  max-width: 720px;
+}
+
+.lp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--lp-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-accent);
+  margin-bottom: 18px;
+}
+
+.lp-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--lp-accent);
+}
+
+.lp-hero-title {
+  font-family: var(--lp-font-display);
+  font-size: clamp(38px, 5vw, 56px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--lp-ink);
+  margin: 0 0 16px;
+}
+
+.lp-hero-subtitle {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--lp-accent);
+  margin: 0 0 14px;
+}
+
+.lp-hero-lead {
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--lp-ink-secondary);
+  max-width: 580px;
+  margin: 0 0 32px;
+}
+
+.lp-hero-ctas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+
+.lp-hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding-top: 22px;
+  border-top: 1px solid var(--lp-border);
+  font-size: 13px;
+  color: var(--lp-ink-muted);
+}
+
+.lp-hero-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lp-hero-fact svg {
+  color: var(--lp-accent);
+  font-size: 15px;
+}
+
+/* ==========================================================================
+   Section Shared Typography
+   ========================================================================== */
+.lp-section {
+  padding: 80px 0;
+  scroll-margin-top: 84px;
+}
+
+#main-content {
+  scroll-margin-top: 84px;
+}
+
+.lp-section-alt {
+  background-color: var(--lp-surface);
+  border-top: 1px solid var(--lp-border);
+  border-bottom: 1px solid var(--lp-border);
+}
+
+.lp-section-head {
+  max-width: 620px;
+  margin-bottom: 44px;
+}
+
+.lp-section-kicker {
+  display: inline-block;
+  font-family: var(--lp-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-accent);
+  margin-bottom: 10px;
+}
+
+.lp-section-title {
+  font-family: var(--lp-font-display);
+  font-size: clamp(28px, 3.4vw, 38px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--lp-ink);
+  margin: 0 0 12px;
+}
+
+.lp-section-desc {
+  font-size: 16px;
+  color: var(--lp-ink-secondary);
+  margin: 0;
+}
+
+/* ==========================================================================
+   Method (3-Column Ledger)
+   ========================================================================== */
+.lp-method-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.lp-method-item {
+  padding-top: 20px;
+  border-top: 2px solid var(--lp-border);
+}
+
+.lp-method-num {
+  display: inline-block;
+  font-family: var(--lp-font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lp-accent);
+  margin-bottom: 12px;
+}
+
+.lp-method-item h3 {
+  font-family: var(--lp-font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0 0 8px;
+  color: var(--lp-ink);
+}
+
+.lp-method-item p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--lp-ink-secondary);
+  margin: 0;
+}
+
+/* ==========================================================================
+   Capabilities Index (Asymmetric 2-Column List)
+   ========================================================================== */
+.lp-cap-layout {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 56px;
+  align-items: start;
+}
+
+.lp-cap-sticky {
+  position: sticky;
+  top: 96px;
+}
+
+.lp-cap-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.lp-cap-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--lp-border);
+}
+
+.lp-cap-row:first-child {
+  border-top: 1px solid var(--lp-border);
+}
+
+.lp-cap-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background-color: var(--lp-accent-soft);
+  color: var(--lp-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+
+.lp-cap-row h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+
+.lp-cap-row p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--lp-ink-secondary);
+}
+
+/* ==========================================================================
+   FAQ Accordion
+   ========================================================================== */
+.lp-faq-grid {
+  display: grid;
+  grid-template-columns: 0.75fr 1.25fr;
+  gap: 48px;
+  align-items: start;
+}
+
+.lp-faq-list {
+  border-top: 1px solid var(--lp-border);
+}
+
+.lp-faq-item {
+  border-bottom: 1px solid var(--lp-border);
+}
+
+.lp-faq-trigger {
+  width: 100%;
+  padding: 20px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lp-ink);
+  transition: color 0.15s ease;
+}
+
+.lp-faq-trigger:hover {
+  color: var(--lp-accent);
+}
+
+.lp-faq-trigger svg {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: var(--lp-ink-muted);
+}
+
+.lp-faq-answer {
+  padding: 0 4px 20px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--lp-ink-secondary);
+}
+
+/* ==========================================================================
+   Footer Harmonization inside .lp-root
+   ========================================================================== */
+.lp-root .footer-cta-band {
+  max-width: 1120px;
+  padding: 24px 24px 72px;
+}
+
+.lp-root .footer-cta-card {
+  background-color: var(--lp-accent-soft);
+  border: 1px solid var(--lp-accent-subtle);
+  border-radius: 16px;
+  padding: 52px 28px;
+  box-shadow: var(--lp-shadow-sm);
+}
+
+.lp-root .footer-cta-card h2 {
+  font-family: var(--lp-font-display);
+  font-weight: 600;
+}
+
+.lp-root .home-brand {
+  font-family: var(--lp-font-display);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 960px) {
+  .lp-cap-layout,
+  .lp-faq-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .lp-cap-sticky {
+    position: static;
+  }
+
+  .lp-method-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .lp-nav-links,
+  .lp-nav-actions {
+    display: none;
+  }
+
+  .lp-mobile-toggle {
+    display: inline-flex;
+  }
+
+  .lp-mobile-drawer {
+    display: flex;
+  }
+
+  .lp-hero {
+    padding: 52px 0 60px;
+  }
+
+  .lp-section {
+    padding: 60px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-btn-primary {
+    transition: none;
+  }
+  .lp-btn-primary:hover {
+    transform: none;
+  }
+}

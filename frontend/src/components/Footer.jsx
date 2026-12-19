@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { FiArrowRight, FiGithub } from "react-icons/fi";
-import logo from "../images/logo.png";
+import { TbArrowRight, TbBrandGithub, TbBrandLinkedin } from "react-icons/tb";
+import BrandMark from "./BrandMark";
 
 function Footer({ showCta = true }) {
   const currentYear = new Date().getFullYear();
@@ -16,7 +16,7 @@ function Footer({ showCta = true }) {
               Small steps today. Meaningful progress tomorrow. Start building routines that last.
             </p>
             <Link to="/register" className="btn-primary ui-btn-lg">
-              Get Started <FiArrowRight />
+              Get Started <TbArrowRight />
             </Link>
           </div>
         </section>
@@ -24,10 +24,10 @@ function Footer({ showCta = true }) {
 
       <footer className="site-footer" aria-label="Site footer">
         <div className="site-footer-main">
-          {/* Column 1 — Brand */}
-          <div>
+          {/* Brand */}
+          <div className="footer-brand-col">
             <Link to="/" className="home-brand">
-              <img src={logo} alt="Habit Tracker Logo" className="home-brand-logo" />
+              <BrandMark size={28} />
               <span>Habit Tracker</span>
             </Link>
             <p className="footer-brand-desc">
@@ -35,58 +35,58 @@ function Footer({ showCta = true }) {
             </p>
             <div className="footer-social-row">
               <a
-                href="https://github.com/ankitpal32/HabitTracker"
+                href="https://github.com/ankitpal32"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-social-link"
-                aria-label="Habit Tracker on GitHub"
+                aria-label="Habit Tracker creator on GitHub"
               >
-                <FiGithub />
+                <TbBrandGithub aria-hidden="true" />
+              </a>
+              <a
+                href="https://www.linkedin.com/in/ankitpal32/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-social-link"
+                aria-label="Habit Tracker creator on LinkedIn"
+              >
+                <TbBrandLinkedin aria-hidden="true" />
               </a>
             </div>
           </div>
 
-          {/* Column 2 — Product */}
+          {/* Group 1 — Product */}
           <nav aria-label="Product links">
             <h3 className="footer-col-title">Product</h3>
             <ul className="footer-link-list">
               <li>
-                <a href="/#features" className="footer-nav-link">Features</a>
+                <Link to="/#capabilities" className="footer-nav-link">Capabilities</Link>
               </li>
               <li>
-                <a href="/#how-it-works" className="footer-nav-link">How It Works</a>
+                <Link to="/#method" className="footer-nav-link">Method</Link>
               </li>
               <li>
-                <Link to="/dashboard" className="footer-nav-link">Dashboard</Link>
-              </li>
-              <li>
-                <Link to="/achievements" className="footer-nav-link">Achievements</Link>
+                <Link to="/#faq" className="footer-nav-link">FAQ</Link>
               </li>
             </ul>
           </nav>
 
-          {/* Column 3 — Explore */}
+          {/* Group 2 — Explore */}
           <nav aria-label="Explore links">
             <h3 className="footer-col-title">Explore</h3>
             <ul className="footer-link-list">
               <li>
-                <Link to="/progress" className="footer-nav-link">Progress</Link>
+                <Link to="/about" className="footer-nav-link">About</Link>
               </li>
               <li>
-                <Link to="/calendar" className="footer-nav-link">Habit Calendar</Link>
-              </li>
-              <li>
-                <Link to="/history" className="footer-nav-link">History</Link>
-              </li>
-              <li>
-                <a href="/#faq" className="footer-nav-link">FAQ</a>
+                <Link to="/contact" className="footer-nav-link">Contact</Link>
               </li>
             </ul>
           </nav>
 
-          {/* Column 4 — Account & Information */}
-          <nav aria-label="Account and information links">
-            <h3 className="footer-col-title">Account &amp; Information</h3>
+          {/* Group 3 — Account */}
+          <nav aria-label="Account links">
+            <h3 className="footer-col-title">Account</h3>
             <ul className="footer-link-list">
               <li>
                 <Link to="/login" className="footer-nav-link">Sign In</Link>
@@ -94,17 +94,18 @@ function Footer({ showCta = true }) {
               <li>
                 <Link to="/register" className="footer-nav-link">Create Account</Link>
               </li>
-              <li>
-                <Link to="/about" className="footer-nav-link">About</Link>
-              </li>
-              <li>
-                <Link to="/contact" className="footer-nav-link">Contact</Link>
-              </li>
+            </ul>
+          </nav>
+
+          {/* Group 4 — Legal */}
+          <nav aria-label="Legal links">
+            <h3 className="footer-col-title">Legal</h3>
+            <ul className="footer-link-list">
               <li>
                 <Link to="/privacy" className="footer-nav-link">Privacy Policy</Link>
               </li>
               <li>
-                <Link to="/terms" className="footer-nav-link">Terms of Service</Link>
+                <Link to="/terms" className="footer-nav-link">Terms &amp; Conditions</Link>
               </li>
             </ul>
           </nav>
@@ -116,7 +117,7 @@ function Footer({ showCta = true }) {
             <span>&copy; {currentYear} Habit Tracker. All rights reserved.</span>
             <div className="footer-bottom-links">
               <Link to="/privacy" className="footer-nav-link">Privacy Policy</Link>
-              <Link to="/terms" className="footer-nav-link">Terms of Service</Link>
+              <Link to="/terms" className="footer-nav-link">Terms &amp; Conditions</Link>
             </div>
             <span>Built for daily consistency.</span>
           </div>

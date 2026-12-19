@@ -7,6 +7,7 @@ const path = require("path");
 const connectDB = require("./config/db");
 const habitRoutes = require("./routes/habitRoutes");
 const authRoutes = require("./routes/authRoutes");
+const contactRoutes = require("./routes/contactRoutes");
 
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
@@ -107,6 +108,9 @@ app.use("/habits", ensureDbConnected, habitRoutes);
 
 app.use("/api/auth", ensureDbConnected, authRoutes);
 app.use("/auth", ensureDbConnected, authRoutes);
+
+app.use("/api/contact", ensureDbConnected, contactRoutes);
+app.use("/contact", ensureDbConnected, contactRoutes);
 
 // Server startup for local execution
 if (require.main === module) {

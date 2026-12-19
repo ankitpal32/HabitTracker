@@ -4,7 +4,10 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import PublicInfoPage from "./pages/PublicInfoPage";
+import About from "./pages/About";
+import Contact from "./pages/Contact";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 
 import Dashboard from "./pages/Dashboard";
 import Habits from "./pages/Habits";
@@ -17,6 +20,8 @@ import Settings from "./pages/Settings";
 
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import ScrollToTop from "./components/ScrollToTop";
+import BackToTop from "./components/BackToTop";
 
 function App() {
   useEffect(() => {
@@ -26,15 +31,16 @@ function App() {
 
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/about" element={<PublicInfoPage pageKey="about" />} />
-        <Route path="/contact" element={<PublicInfoPage pageKey="contact" />} />
-        <Route path="/privacy" element={<PublicInfoPage pageKey="privacy" />} />
-        <Route path="/terms" element={<PublicInfoPage pageKey="terms" />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
 
         {/* Authenticated routes */}
         <Route
@@ -118,6 +124,7 @@ function App() {
           }
         />
       </Routes>
+      <BackToTop />
     </BrowserRouter>
   );
 }

@@ -2,14 +2,15 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
 import {
-  FiAlertCircle,
-  FiCheckCircle,
-  FiArrowLeft,
-  FiZap,
-  FiEdit3
-} from "react-icons/fi";
+  TbAlertCircle,
+  TbArrowLeft,
+  TbBolt,
+  TbCheck,
+  TbCircleCheck,
+  TbEdit
+} from "react-icons/tb";
 import { Input, Button } from "../components/ui";
-import logo from "../images/logo.png";
+import BrandMark from "../components/BrandMark";
 
 const DEMO_NAME = "Demo Recruiter";
 const DEMO_EMAIL = "demo@habittrack.com";
@@ -103,31 +104,53 @@ function Register() {
   return (
     <div className="auth-viewport">
       <Link to="/" className="auth-back-nav">
-        <FiArrowLeft /> Back to Home
+        <TbArrowLeft /> Back to Home
       </Link>
 
-      <div className="auth-card-box page-enter">
-        <div className="auth-brand-header">
-          <img src={logo} alt="HabitTrack Logo" className="auth-brand-logo" />
-          <h1 className="auth-heading">Create an account</h1>
-          <p className="auth-description">
-            Start tracking, building streaks, and elevating your daily habits.
-          </p>
-        </div>
+      <div className="auth-split-shell page-enter">
+        <aside className="auth-aside-panel" aria-label="Workspace benefits">
+          <Link to="/" className="auth-aside-brand">
+            <BrandMark size={30} />
+            <span>Habit Tracker</span>
+          </Link>
 
-        {error && (
-          <div className="auth-inline-alert error" role="alert">
-            <FiAlertCircle />
-            <span>{error}</span>
+          <div>
+            <span className="auth-aside-kicker">Start Small</span>
+            <h2 className="auth-aside-title">Build routines that actually last.</h2>
+            <p className="auth-aside-copy">
+              Create your personal workspace in seconds and start tracking daily and weekly habits with zero clutter.
+            </p>
+            <ul className="auth-aside-list">
+              <li><TbCheck aria-hidden="true" /> Isolated user data in MongoDB Atlas</li>
+              <li><TbCheck aria-hidden="true" /> Monthly heatmap &amp; completion history</li>
+              <li><TbCheck aria-hidden="true" /> Light &amp; dark mode ready</li>
+            </ul>
           </div>
-        )}
 
-        {success && (
-          <div className="auth-inline-alert success" role="status">
-            <FiCheckCircle />
-            <span>{success}</span>
+          <span className="auth-aside-foot">Habit Tracker Workspace</span>
+        </aside>
+
+        <div className="auth-card-box">
+          <div className="auth-brand-header">
+            <h1 className="auth-heading">Create an account</h1>
+            <p className="auth-description">
+              Start tracking, building streaks, and elevating your daily habits.
+            </p>
           </div>
-        )}
+
+          {error && (
+            <div className="auth-inline-alert error" role="alert">
+              <TbAlertCircle />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {success && (
+            <div className="auth-inline-alert success" role="status">
+              <TbCircleCheck />
+              <span>{success}</span>
+            </div>
+          )}
 
         <form onSubmit={handleRegister} className="auth-form-body">
           <Input
@@ -221,7 +244,7 @@ function Register() {
 
         <div className="demo-auth-box">
           <span className="demo-auth-title">
-            <FiZap /> Recruiter Quick Fill
+            <TbBolt /> Recruiter Quick Fill
           </span>
           <p className="demo-auth-hint">
             Populate sample registration information with one click.
@@ -233,7 +256,7 @@ function Register() {
               onClick={handleAutofillDemo}
               disabled={loading}
             >
-              <FiEdit3 /> Autofill Demo Details
+              <TbEdit /> Autofill Demo Details
             </button>
           </div>
         </div>
@@ -241,6 +264,7 @@ function Register() {
         <p className="auth-bottom-text">
           Already have an account? <Link to="/login">Sign in</Link>
         </p>
+        </div>
       </div>
     </div>
   );

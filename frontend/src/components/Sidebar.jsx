@@ -1,7 +1,7 @@
 import { NavLink, Link } from "react-router-dom";
 import { FiLogOut, FiChevronLeft, FiChevronRight, FiX } from "react-icons/fi";
 import { NAV_ITEMS } from "../utils/navigation";
-import logo from "../images/logo.png";
+import BrandMark from "./BrandMark";
 
 function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile, onLogout }) {
   const workspaceItems = NAV_ITEMS.filter((i) => i.group === "workspace");
@@ -58,7 +58,7 @@ function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile, onLog
       >
         <div className="sidebar-brand-row">
           <Link to="/dashboard" className="sidebar-brand-link">
-            <img src={logo} alt="Habit Tracker Logo" className="sidebar-logo-img" />
+            <BrandMark size={28} />
             <span className="sidebar-brand-name">Habit Tracker</span>
           </Link>
           <button
@@ -101,7 +101,7 @@ function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile, onLog
                 className="sidebar-brand-link"
                 onClick={onCloseMobile}
               >
-                <img src={logo} alt="Habit Tracker Logo" className="sidebar-logo-img" />
+                <BrandMark size={28} />
                 <span className="sidebar-brand-name">Habit Tracker</span>
               </Link>
               <button

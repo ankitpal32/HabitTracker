@@ -2,14 +2,15 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
 import {
-  FiCheckCircle,
-  FiAlertCircle,
-  FiArrowLeft,
-  FiZap,
-  FiEdit3
-} from "react-icons/fi";
+  TbAlertCircle,
+  TbArrowLeft,
+  TbBolt,
+  TbCheck,
+  TbCircleCheck,
+  TbEdit
+} from "react-icons/tb";
 import { Input, Button } from "../components/ui";
-import logo from "../images/logo.png";
+import BrandMark from "../components/BrandMark";
 
 const DEMO_EMAIL = "demo@habittrack.com";
 const DEMO_PASSWORD = "Password@123";
@@ -103,31 +104,53 @@ function Login() {
   return (
     <div className="auth-viewport">
       <Link to="/" className="auth-back-nav">
-        <FiArrowLeft /> Back to Home
+        <TbArrowLeft /> Back to Home
       </Link>
 
-      <div className="auth-card-box page-enter">
-        <div className="auth-brand-header">
-          <img src={logo} alt="HabitTrack Logo" className="auth-brand-logo" />
-          <h1 className="auth-heading">Welcome back</h1>
-          <p className="auth-description">
-            Sign in to continue your habit streaks and routines.
-          </p>
-        </div>
+      <div className="auth-split-shell page-enter">
+        <aside className="auth-aside-panel" aria-label="Workspace overview">
+          <Link to="/" className="auth-aside-brand">
+            <BrandMark size={30} />
+            <span>Habit Tracker</span>
+          </Link>
 
-        {error && (
-          <div className="auth-inline-alert error" role="alert">
-            <FiAlertCircle />
-            <span>{error}</span>
+          <div>
+            <span className="auth-aside-kicker">Daily Consistency</span>
+            <h2 className="auth-aside-title">Pick up right where you left off.</h2>
+            <p className="auth-aside-copy">
+              Your streaks, 7-day and 30-day completion charts, and monthly heatmap are ready.
+            </p>
+            <ul className="auth-aside-list">
+              <li><TbCheck aria-hidden="true" /> One-click daily &amp; weekly check-ins</li>
+              <li><TbCheck aria-hidden="true" /> Automatic UTC streak tracking</li>
+              <li><TbCheck aria-hidden="true" /> Six milestone achievements</li>
+            </ul>
           </div>
-        )}
 
-        {success && (
-          <div className="auth-inline-alert success" role="status">
-            <FiCheckCircle />
-            <span>{success}</span>
+          <span className="auth-aside-foot">Habit Tracker Workspace</span>
+        </aside>
+
+        <div className="auth-card-box">
+          <div className="auth-brand-header">
+            <h1 className="auth-heading">Welcome back</h1>
+            <p className="auth-description">
+              Sign in to continue your habit streaks and routines.
+            </p>
           </div>
-        )}
+
+          {error && (
+            <div className="auth-inline-alert error" role="alert">
+              <TbAlertCircle />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {success && (
+            <div className="auth-inline-alert success" role="status">
+              <TbCircleCheck />
+              <span>{success}</span>
+            </div>
+          )}
 
         <form onSubmit={handleLogin} className="auth-form-body">
           <Input
@@ -173,7 +196,7 @@ function Login() {
 
         <div className="demo-auth-box">
           <span className="demo-auth-title">
-            <FiZap /> Quick Demo Access
+            <TbBolt /> Quick Demo Access
           </span>
           <p className="demo-auth-hint">
             One-click instant login for reviewers to test all features.
@@ -185,7 +208,7 @@ function Login() {
               onClick={handleQuickDemoLogin}
               disabled={loading}
             >
-              <FiZap /> {loading ? "Signing in..." : "Demo Login (1-Click)"}
+              <TbBolt /> {loading ? "Signing in..." : "Demo Login (1-Click)"}
             </button>
             <button
               type="button"
@@ -193,7 +216,7 @@ function Login() {
               onClick={handleAutofill}
               disabled={loading}
             >
-              <FiEdit3 /> Autofill
+              <TbEdit /> Autofill
             </button>
           </div>
         </div>
@@ -201,6 +224,7 @@ function Login() {
         <p className="auth-bottom-text">
           Don&apos;t have an account? <Link to="/register">Create one</Link>
         </p>
+        </div>
       </div>
     </div>
   );
